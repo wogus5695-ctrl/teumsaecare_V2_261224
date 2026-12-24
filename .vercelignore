@@ -1,0 +1,17 @@
+# Exclude legacy root generated files & operator management folders from Vercel build upload
+/dist/
+/index.html
+/service-*.html
+/areas/
+/exports/
+/imports/
+/content-import/
+/work/
+serve.mjs
+README.md
+*.xlsx
+*.zip
+.git/
+.gitignore
+.env
+.env.*

@@ -1,0 +1,121 @@
+/**
+ * Teumsaecare V3 Verified Media & Before/After Cases Registry
+ * - Uses only operator-provided verified field and before/after assets.
+ * - Preserves exact work titles (e.g. '렉산코킹', '공장 지붕방수') and distinguishes duplicate service cases with 01/02.
+ */
+
+export const HERO_MAIN_IMAGE = {
+  path: 'hero-main.jpg',
+  width: 1600,
+  height: 1200,
+  alt: '틈새케어 외부 로프 창틀코킹 및 건물 방수 작업 현장',
+};
+
+export const ABOUT_FIELD_IMAGE = {
+  path: 'field/building-waterproofing/building-waterproofing-field-01.webp',
+  width: 1400,
+  height: 1050,
+  alt: '건물 외부 로프 접근을 통해 창호와 외벽 접합부를 점검하는 모습',
+};
+
+export const BEFORE_AFTER_CASES = [
+  {
+    id: 'CASE_05',
+    workTitle: '창틀코킹 01',
+    category: '창틀코킹',
+    beforePath: 'before-after/case-05-window-caulking-01-before.webp',
+    afterPath: 'before-after/case-05-window-caulking-01-after.webp',
+    width: 1200,
+    height: 900,
+    beforeAlt: '창틀코킹 시공 전 외부 창틀 접합부 노후 상태',
+    afterAlt: '창틀코킹 시공 후 외부 실란트 마감 상태',
+  },
+  {
+    id: 'CASE_04',
+    workTitle: '옥상방수 01',
+    category: '옥상방수',
+    beforePath: 'before-after/case-04-rooftop-waterproofing-01-before.webp',
+    afterPath: 'before-after/case-04-rooftop-waterproofing-01-after.webp',
+    width: 1200,
+    height: 900,
+    beforeAlt: '옥상방수 시공 전 노후 및 균열된 옥상 바닥 상태',
+    afterAlt: '옥상방수 시공 후 균일하게 마감된 옥상 방수층',
+  },
+  {
+    id: 'CASE_01',
+    workTitle: '외벽도색 01',
+    category: '외벽도색',
+    beforePath: 'before-after/case-01-exterior-painting-02-before.webp',
+    afterPath: 'before-after/case-01-exterior-painting-02-after.webp',
+    width: 1200,
+    height: 900,
+    beforeAlt: '외벽도색 시공 전 노후 외벽 상태',
+    afterAlt: '외벽도색 시공 후 정돈된 외벽 마감 상태',
+  },
+  {
+    id: 'CASE_02',
+    workTitle: '공장 지붕방수',
+    category: '지붕방수',
+    beforePath: 'before-after/case-02-factory-roof-waterproofing-01-before.webp',
+    afterPath: 'before-after/case-02-factory-roof-waterproofing-01-after.webp',
+    width: 1200,
+    height: 900,
+    beforeAlt: '공장 지붕방수 시공 전 금속 지붕 표면 상태',
+    afterAlt: '공장 지붕방수 시공 후 방수 마감된 지붕 상태',
+  },
+  {
+    id: 'CASE_03',
+    workTitle: '렉산코킹',
+    category: '렉산코킹',
+    beforePath: 'before-after/case-03-lexan-caulking-01-before.webp',
+    afterPath: 'before-after/case-03-lexan-caulking-01-after.webp',
+    width: 1200,
+    height: 900,
+    beforeAlt: '렉산코킹 시공 전 접합부 상태',
+    afterAlt: '렉산코킹 시공 후 접합부 코킹 마감 상태',
+  },
+  {
+    id: 'CASE_09',
+    workTitle: '옥상방수 02',
+    category: '옥상방수',
+    beforePath: 'before-after/case-09-rooftop-waterproofing-02-before.webp',
+    afterPath: 'before-after/case-09-rooftop-waterproofing-02-after.webp',
+    width: 1200,
+    height: 900,
+    beforeAlt: '옥상방수 시공 전 기존 녹색 방수층 노후 상태',
+    afterAlt: '옥상방수 시공 후 신규 방수층 마감 상태',
+  },
+  {
+    id: 'CASE_08',
+    workTitle: '외벽도색 02',
+    category: '외벽도색',
+    beforePath: 'before-after/case-08-exterior-painting-01-before.webp',
+    afterPath: 'before-after/case-08-exterior-painting-01-after.webp',
+    width: 1200,
+    height: 900,
+    beforeAlt: '외벽도색 시공 전 건물 외벽 변색 상태',
+    afterAlt: '외벽도색 시공 후 새로 도장 마감된 건물 외벽',
+  },
+  {
+    id: 'CASE_07',
+    workTitle: '창틀코킹 02',
+    category: '창틀코킹',
+    beforePath: 'before-after/case-07-window-caulking-02-before.webp',
+    afterPath: 'before-after/case-07-window-caulking-02-after.webp',
+    width: 1200,
+    height: 1600,
+    beforeAlt: '창틀코킹 시공 전 창틀 측면 틈새 상태',
+    afterAlt: '창틀코킹 시공 후 창틀 측면 실리콘 마감 상태',
+  },
+  {
+    id: 'CASE_06',
+    workTitle: '지붕방수',
+    category: '지붕방수',
+    beforePath: 'before-after/case-06-roof-waterproofing-02-before.webp',
+    afterPath: 'before-after/case-06-roof-waterproofing-02-after.webp',
+    width: 1200,
+    height: 1600,
+    beforeAlt: '지붕방수 시공 전 경사 지붕 표면 상태',
+    afterAlt: '지붕방수 시공 후 방수 마감된 경사 지붕 상태',
+  },
+];

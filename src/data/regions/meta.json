@@ -1,0 +1,40 @@
+{
+  "baseDate": "2026-12-24",
+  "sources": {
+    "administrativeCodes": "행정안전부 행정표준코드관리시스템 법정동코드 전체자료 (https://www.code.go.kr/etc/codeFullDown.do?codeseId=00002)",
+    "boundaryAdjacency": "vuski/admdongkor ver20261001 (통계청·행정안전부 2026-10-01 행정경계 기반, MIT License)"
+  },
+  "counts": {
+    "seoul": {
+      "districts": 25,
+      "locals": 466
+    },
+    "incheon": {
+      "districts": 11,
+      "locals": 156
+    },
+    "gyeonggi": {
+      "citiesAndCounties": 31,
+      "generalDistricts": 24,
+      "locals": 747
+    }
+  },
+  "normalization": {
+    "rawLegalLocals": 1370,
+    "normalizedLocals": 1369,
+    "wronglyMergedGaGroupsFixed": 46,
+    "restoredOfficialGaLocals": 173,
+    "removedSyntheticLocals": 42,
+    "retainedValidBaseLocals": 4,
+    "collapsedDigitDongEntries": 1,
+    "localSlugCollisionsResolved": 0,
+    "checkRequiredRegions": 12
+  },
+  "adjacency": {
+    "l2WithNeighbors": 89,
+    "l2Total": 91,
+    "l3WithNeighbors": 589,
+    "l3Total": 1369,
+    "matchedGeoJsonPolygons": 970
+  }
+}

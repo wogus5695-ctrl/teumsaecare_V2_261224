@@ -1,0 +1,29 @@
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log
+
+# Build outputs (generated on Vercel via `node build.mjs`)
+/dist/
+
+# Legacy root-level generated HTML (superseded by /dist/)
+/index.html
+/service-*.html
+/areas/
+
+# Operator management & local import/export files
+/exports/
+/imports/
+/content-import/
+/work/
+*.xlsx
+*.zip
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+
+# Dependencies & Vercel local cache
+node_modules/
+.vercel/
