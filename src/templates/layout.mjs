@@ -27,6 +27,7 @@ export function renderLayout({
   const portfolioHref = url(portfolioListPath()).replace(/index\.html$/, '');
   const siteOrigin = buildEnv?.siteOrigin || null;
   const canonical = siteOrigin ? buildAbsoluteUrl(siteOrigin, pagePath) : null;
+  const rssHref = buildEnv?.isProductionIndexingEnabled && siteOrigin ? `${siteOrigin}/rss.xml` : null;
   const ogImageUrl = siteOrigin ? `${siteOrigin}/assets/${ogImagePath}` : null;
   const aboutHref = isHome ? '#about' : `${homeUrl}#about`;
   const servicesHref = isHome ? '#services' : `${homeUrl}#services`;
@@ -54,6 +55,7 @@ export function renderLayout({
   <meta name="description" content="${escapeHtml(description)}">
   <meta name="robots" content="${escapeHtml(robotsMeta)}">
   ${canonical ? `<link rel="canonical" href="${escapeHtml(canonical)}">` : ''}
+  ${rssHref ? `<link rel="alternate" type="application/rss+xml" title="틈새케어 시공사례" href="${escapeHtml(rssHref)}">` : ''}
   ${canonical ? `<meta property="og:type" content="website">
   <meta property="og:site_name" content="${escapeHtml(SITE_CONFIG.brandName)}">
   <meta property="og:locale" content="ko_KR">

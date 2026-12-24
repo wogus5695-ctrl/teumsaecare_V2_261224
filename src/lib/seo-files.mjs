@@ -1,4 +1,9 @@
-import { maxIsoDate, INITIAL_BASELINE_DATE } from '../data/seo-dates.mjs';
+import {
+  INITIAL_BASELINE_DATE,
+  SITEMAP_STRUCTURAL_LASTMOD,
+  assertValidIsoDate,
+  resolveSitemapLastmod,
+} from '../data/seo-dates.mjs';
 
 /**
  * XML Sitemap & robots.txt Generator (Production vs Staging separated)
@@ -72,7 +77,12 @@ export function resolveSitemapMeta({ pageType, regionType = null }) {
  * Generates sitemap XML files in memory as Map<filename, xmlString>.
  * Returns empty Map if siteOrigin is not provided.
  */
-export function generateSitemaps({ siteOrigin, indexableEntries }) {
+export function generateSitemaps({
+  siteOrigin,
+  indexableEntries,
+  structuralLastmods = SITEMAP_STRUCTURAL_LASTMOD,
+  referenceDate = null,
+}) {
   const files = new Map();
   if (!siteOrigin) return { files, totalUniqueLocs: 0, breakdown: {}, sitemapLastmods: {} };
 
@@ -88,7 +98,7 @@ export function generateSitemaps({ siteOrigin, indexableEntries }) {
     seenLocs.add(loc);
 
     const { changefreq, priority } = resolveSitemapMeta(entry);
-    const lastmod = entry.lastmod || INITIAL_BASELINE_DATE;
+    const lastmod = assertValidIsoDate(entry.lastmod || INITIAL_BASELINE_DATE, `sitemap:${entry.pagePath}`);
     const item = { loc, lastmod, changefreq, priority };
 
     let bucketName;
@@ -130,7 +140,12 @@ export function generateSitemaps({ siteOrigin, indexableEntries }) {
     const items = buckets.get(filename);
     if (!items || items.length === 0) continue;
 
-    const bucketLastmod = maxIsoDate(items.map((i) => i.lastmod));
+    const bucketLastmod = resolveSitemapLastmod({
+      filename,
+      urlLastmods: items.map((i) => i.lastmod),
+      structuralLastmods,
+      referenceDate,
+    });
     subSitemapEntries.push({ filename, lastmod: bucketLastmod });
     breakdown[filename] = items.length;
     sitemapLastmods[filename] = bucketLastmod;

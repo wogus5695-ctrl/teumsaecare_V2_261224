@@ -28,6 +28,7 @@ import {
   portfolioDetailPath,
 } from './src/lib/routes.mjs';
 import { buildRobotsTxt, generateSitemaps } from './src/lib/seo-files.mjs';
+import { generatePortfolioRss } from './src/lib/rss.mjs';
 import { renderHomePage } from './src/templates/home.mjs';
 import { renderServicePage } from './src/templates/service-page.mjs';
 import { renderPortfolioListPage } from './src/templates/portfolio-list.mjs';
@@ -169,6 +170,9 @@ function validateAndWrite({ pagePath, html, expectedTel, region = null, isSubpag
     if (!html.includes(`<link rel="canonical" href="${buildEnv.siteOrigin}/`)) {
       throw new Error(`[CANONICAL ERROR] ${pagePath}: production mode missing official Self Canonical`);
     }
+    if (!html.includes(`type="application/rss+xml"`)) {
+      throw new Error(`[RSS LINK ERROR] ${pagePath}: production mode missing RSS autodiscovery link`);
+    }
   }
 
   if (!html.includes(`href="${expectedTel}"`)) {
@@ -267,7 +271,7 @@ prodIndexableEntries.push({
   pageType: 'HOME',
   serviceId: null,
   regionType: null,
-  lastmod: resolvePageLastmod(homePath()),
+  lastmod: resolvePageLastmod({ pagePath: homePath() }),
 });
 
 // 3A-2. Portfolio List & Published Detail Pages
@@ -283,7 +287,10 @@ prodIndexableEntries.push({
   pageType: 'PORTFOLIO_LIST',
   serviceId: null,
   regionType: null,
-  lastmod: resolvePageLastmod(pfListPath, PORTFOLIO_LIST_LASTMOD),
+  lastmod: resolvePageLastmod({
+    pagePath: pfListPath,
+    modifiedAt: PORTFOLIO_LIST_LASTMOD,
+  }),
 });
 
 for (const item of PUBLISHED_PORTFOLIO_CASES) {
@@ -300,7 +307,11 @@ for (const item of PUBLISHED_PORTFOLIO_CASES) {
     pageType: 'PORTFOLIO_DETAIL',
     serviceId: item.serviceId,
     regionType: null,
-    lastmod: resolvePageLastmod(detailPath, item.modifiedAt || item.publishedAt),
+    lastmod: resolvePageLastmod({
+      pagePath: detailPath,
+      publishedAt: item.publishedAt,
+      modifiedAt: item.modifiedAt,
+    }),
   });
 }
 
@@ -322,7 +333,10 @@ for (const service of SERVICES) {
     pageType: 'SERVICE_REP',
     serviceId: service.code,
     regionType: null,
-    lastmod: resolvePageLastmod(rep.pagePath),
+    lastmod: resolvePageLastmod({
+      pagePath: rep.pagePath,
+      serviceId: service.code,
+    }),
   });
 
   for (const region of ALL_REGIONS) {
@@ -348,7 +362,10 @@ for (const service of SERVICES) {
         pageType: 'REGIONAL',
         serviceId: service.code,
         regionType: region.regionType,
-        lastmod: resolvePageLastmod(res.pagePath),
+        lastmod: resolvePageLastmod({
+          pagePath: res.pagePath,
+          serviceId: service.code,
+        }),
       });
     } else {
       prodNonIndexableCount++;
@@ -373,13 +390,17 @@ validPublicFiles.add('robots.txt');
 let extraSeoBytes = Buffer.byteLength(robotsTxt, 'utf8');
 let extraSeoFileCount = 1;
 
-let publishedSitemaps = { totalUniqueLocs: 0, breakdown: {} };
+let publishedSitemaps = { totalUniqueLocs: 0, breakdown: {}, sitemapLastmods: {} };
+let publishedRss = { generated: false, itemCount: 0, lastBuildDateIso: null, lastBuildDateRfc822: null };
 if (buildEnv.isProductionIndexingEnabled && buildEnv.siteOrigin) {
   const sitemaps = generateSitemaps({
     siteOrigin: buildEnv.siteOrigin,
     indexableEntries: prodIndexableEntries,
   });
   for (const [filename, xml] of sitemaps.files) {
+    if (xml.includes('/rss.xml</loc>')) {
+      throw new Error(`[SITEMAP ERROR] ${filename} must not contain rss.xml`);
+    }
     writeFileSync(join(DIST_DIR, filename), xml, 'utf8');
     validPublicFiles.add(filename);
     extraSeoBytes += Buffer.byteLength(xml, 'utf8');
@@ -388,6 +409,23 @@ if (buildEnv.isProductionIndexingEnabled && buildEnv.siteOrigin) {
   publishedSitemaps = {
     totalUniqueLocs: sitemaps.totalUniqueLocs,
     breakdown: sitemaps.breakdown,
+    sitemapLastmods: sitemaps.sitemapLastmods,
+  };
+
+  const rss = generatePortfolioRss({
+    siteOrigin: buildEnv.siteOrigin,
+    cases: PUBLISHED_PORTFOLIO_CASES,
+  });
+  writeFileSync(join(DIST_DIR, 'rss.xml'), rss.xml, 'utf8');
+  validPublicFiles.add('rss.xml');
+  extraSeoBytes += Buffer.byteLength(rss.xml, 'utf8');
+  extraSeoFileCount++;
+  publishedRss = {
+    generated: true,
+    itemCount: rss.itemCount,
+    lastBuildDateIso: rss.lastBuildDateIso,
+    lastBuildDateRfc822: rss.lastBuildDateRfc822,
+    titles: rss.items.map((i) => i.title),
   };
 }
 
@@ -535,6 +573,7 @@ console.log(
         sitemapFiles: prodSimulation.breakdown,
       },
       publishedSitemaps,
+      publishedRss,
       sizes: {
         htmlMB: Number((totalHtmlBytes / (1024 * 1024)).toFixed(2)),
         assetsMB: Number((assetTotalBytes / (1024 * 1024)).toFixed(2)),
