@@ -1,7 +1,10 @@
+import { maxIsoDate, INITIAL_BASELINE_DATE } from '../data/seo-dates.mjs';
+
 /**
  * XML Sitemap & robots.txt Generator (Production vs Staging separated)
- * - Staging (!isProductionIndexingEnabled): no fake sitemap files, Disallow-all robots.txt.
- * - Production (isProductionIndexingEnabled): sitemapindex + sub-sitemaps + Allow robots.txt.
+ * - Outputs <loc>, <lastmod>, <changefreq>, <priority> on every <url> in sub-sitemaps.
+ * - Outputs <loc> and <lastmod> (NO priority/changefreq) on every <sitemap> in sitemapindex.
+ * - Maps /portfolio/index.html -> {siteOrigin}/portfolio/ cleanly.
  */
 
 const SITEMAP_FILENAME_BY_SERVICE = {
@@ -24,10 +27,14 @@ function xmlEscape(str) {
 
 export function buildAbsoluteUrl(siteOrigin, pagePath) {
   const origin = siteOrigin.replace(/\/+$/, '');
-  if (pagePath === 'index.html' || pagePath === '' || pagePath === '/') {
+  const clean = String(pagePath || '').replace(/^\/+/, '');
+  if (clean === 'index.html' || clean === '') {
     return `${origin}/`;
   }
-  return `${origin}/${pagePath.replace(/^\/+/, '')}`;
+  if (clean.endsWith('/index.html')) {
+    return `${origin}/${clean.slice(0, -'index.html'.length)}`;
+  }
+  return `${origin}/${clean}`;
 }
 
 export function buildRobotsTxt(buildEnv) {
@@ -38,15 +45,39 @@ export function buildRobotsTxt(buildEnv) {
 }
 
 /**
+ * Determines changefreq & priority strictly from pageType and administrative regionType
+ * (never guessed from URL string length).
+ */
+export function resolveSitemapMeta({ pageType, regionType = null }) {
+  if (pageType === 'HOME') {
+    return { changefreq: 'weekly', priority: '1.0' };
+  }
+  if (pageType === 'SERVICE_REP' || pageType === 'PORTFOLIO_LIST') {
+    return { changefreq: 'weekly', priority: '0.9' };
+  }
+  if (pageType === 'PORTFOLIO_DETAIL') {
+    return { changefreq: 'monthly', priority: '0.8' };
+  }
+  if (pageType === 'REGIONAL') {
+    if (regionType === 'LOCAL') {
+      return { changefreq: 'monthly', priority: '0.7' };
+    }
+    // DISTRICT, CITY, COUNTY, GENERAL_DISTRICT (시·군·구)
+    return { changefreq: 'monthly', priority: '0.8' };
+  }
+  return { changefreq: 'monthly', priority: '0.7' };
+}
+
+/**
  * Generates sitemap XML files in memory as Map<filename, xmlString>.
  * Returns empty Map if siteOrigin is not provided.
  */
 export function generateSitemaps({ siteOrigin, indexableEntries }) {
   const files = new Map();
-  if (!siteOrigin) return { files, totalUniqueLocs: 0, breakdown: {} };
+  if (!siteOrigin) return { files, totalUniqueLocs: 0, breakdown: {}, sitemapLastmods: {} };
 
   const seenLocs = new Set();
-  const buckets = new Map(); // filename -> string[]
+  const buckets = new Map(); // filename -> Array<{ loc, lastmod, changefreq, priority }>
   buckets.set('sitemap-pages.xml', []);
 
   for (const entry of indexableEntries) {
@@ -56,25 +87,66 @@ export function generateSitemaps({ siteOrigin, indexableEntries }) {
     }
     seenLocs.add(loc);
 
+    const { changefreq, priority } = resolveSitemapMeta(entry);
+    const lastmod = entry.lastmod || INITIAL_BASELINE_DATE;
+    const item = { loc, lastmod, changefreq, priority };
+
+    let bucketName;
     if (entry.pageType === 'HOME' || entry.pageType === 'SERVICE_REP') {
-      buckets.get('sitemap-pages.xml').push(loc);
+      bucketName = 'sitemap-pages.xml';
+    } else if (entry.pageType === 'PORTFOLIO_LIST' || entry.pageType === 'PORTFOLIO_DETAIL') {
+      bucketName = 'sitemap-portfolio.xml';
     } else {
-      const subFile = SITEMAP_FILENAME_BY_SERVICE[entry.serviceId];
-      if (!subFile) {
+      bucketName = SITEMAP_FILENAME_BY_SERVICE[entry.serviceId];
+      if (!bucketName) {
         throw new Error(`[SITEMAP ERROR] Unmapped serviceId: ${entry.serviceId}`);
       }
-      if (!buckets.has(subFile)) buckets.set(subFile, []);
-      buckets.get(subFile).push(loc);
     }
+
+    if (!buckets.has(bucketName)) buckets.set(bucketName, []);
+    buckets.get(bucketName).push(item);
   }
 
-  const subSitemapNames = [];
+  const subSitemapEntries = [];
   const breakdown = {};
-  for (const [filename, locs] of buckets) {
-    if (locs.length === 0) continue;
-    subSitemapNames.push(filename);
-    breakdown[filename] = locs.length;
-    const urlNodes = locs.map((loc) => `  <url><loc>${xmlEscape(loc)}</loc></url>`).join('\n');
+  const sitemapLastmods = {};
+
+  // Deterministic ordering: sitemap-pages.xml, S01..S06, sitemap-portfolio.xml
+  const orderedNames = [
+    'sitemap-pages.xml',
+    'sitemap-window-caulking.xml',
+    'sitemap-rooftop.xml',
+    'sitemap-exterior-wall.xml',
+    'sitemap-building.xml',
+    'sitemap-roof.xml',
+    'sitemap-exterior-painting.xml',
+    'sitemap-portfolio.xml',
+  ];
+  for (const k of buckets.keys()) {
+    if (!orderedNames.includes(k)) orderedNames.push(k);
+  }
+
+  for (const filename of orderedNames) {
+    const items = buckets.get(filename);
+    if (!items || items.length === 0) continue;
+
+    const bucketLastmod = maxIsoDate(items.map((i) => i.lastmod));
+    subSitemapEntries.push({ filename, lastmod: bucketLastmod });
+    breakdown[filename] = items.length;
+    sitemapLastmods[filename] = bucketLastmod;
+
+    const urlNodes = items
+      .map(
+        (i) =>
+          `  <url>\n` +
+          `    <loc>${xmlEscape(i.loc)}</loc>\n` +
+          `    <lastmod>${xmlEscape(i.lastmod)}</lastmod>\n` +
+          `    <changefreq>${xmlEscape(i.changefreq)}</changefreq>\n` +
+          `    <priority>${xmlEscape(i.priority)}</priority>\n` +
+          `  </url>`
+      )
+      .join('\n');
+
     const xml =
       `<?xml version="1.0" encoding="UTF-8"?>\n` +
       `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
@@ -83,9 +155,16 @@ export function generateSitemaps({ siteOrigin, indexableEntries }) {
     files.set(filename, xml);
   }
 
-  const indexNodes = subSitemapNames
-    .map((name) => `  <sitemap><loc>${xmlEscape(`${siteOrigin}/${name}`)}</loc></sitemap>`)
+  const indexNodes = subSitemapEntries
+    .map(
+      (s) =>
+        `  <sitemap>\n` +
+        `    <loc>${xmlEscape(`${siteOrigin}/${s.filename}`)}</loc>\n` +
+        `    <lastmod>${xmlEscape(s.lastmod)}</lastmod>\n` +
+        `  </sitemap>`
+    )
     .join('\n');
+
   const rootXml =
     `<?xml version="1.0" encoding="UTF-8"?>\n` +
     `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
@@ -97,5 +176,6 @@ export function generateSitemaps({ siteOrigin, indexableEntries }) {
     files,
     totalUniqueLocs: seenLocs.size,
     breakdown,
+    sitemapLastmods,
   };
 }

@@ -62,6 +62,7 @@ export function renderHomePage({ buildEnv }) {
   ).join('');
 
   const beforeAfterHtml = renderBeforeAfterSection({
+    url,
     asset,
     serviceSlug: null,
     heading: '시공 전후 비교',

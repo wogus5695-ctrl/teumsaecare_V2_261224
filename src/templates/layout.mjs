@@ -1,6 +1,6 @@
 import { SITE_CONFIG, CONTACT_PROFILES } from '../config/site.mjs';
 import { SERVICES } from '../data/services.mjs';
-import { createPathHelpers, homePath, servicePath, escapeHtml } from '../lib/routes.mjs';
+import { createPathHelpers, homePath, servicePath, portfolioListPath, escapeHtml } from '../lib/routes.mjs';
 import { buildAbsoluteUrl } from '../lib/seo-files.mjs';
 
 /**
@@ -15,6 +15,7 @@ export function renderLayout({
   contact,
   robotsMeta = 'noindex,nofollow',
   buildEnv = null,
+  ogImagePath = 'hero-main.jpg',
   isHome = false,
   hasLocalBeforeAfter = isHome,
   hasLocalFaq = true,
@@ -23,12 +24,13 @@ export function renderLayout({
 }) {
   const { url, asset } = createPathHelpers(pagePath);
   const homeUrl = url(homePath());
+  const portfolioHref = url(portfolioListPath()).replace(/index\.html$/, '');
   const siteOrigin = buildEnv?.siteOrigin || null;
   const canonical = siteOrigin ? buildAbsoluteUrl(siteOrigin, pagePath) : null;
-  const ogImageUrl = siteOrigin ? `${siteOrigin}/assets/hero-main.jpg` : null;
+  const ogImageUrl = siteOrigin ? `${siteOrigin}/assets/${ogImagePath}` : null;
   const aboutHref = isHome ? '#about' : `${homeUrl}#about`;
   const servicesHref = isHome ? '#services' : `${homeUrl}#services`;
-  const casesHref = hasLocalBeforeAfter ? '#before-after' : `${homeUrl}#before-after`;
+  const casesHref = portfolioHref || './';
   const faqHref = hasLocalFaq ? '#faq' : `${homeUrl}#faq`;
 
   const serviceDropdownLinks = SERVICES.map(

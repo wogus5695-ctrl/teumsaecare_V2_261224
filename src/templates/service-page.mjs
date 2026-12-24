@@ -200,6 +200,7 @@ export function renderServicePage({ service, region = null, buildEnv }) {
 
   // SECTION 08: Unified 9-Case Before & After Comparison on ALL subpages
   const beforeAfterHtml = renderBeforeAfterSection({
+    url,
     asset,
     serviceSlug: service.slug,
     heading: '틈새케어 실제 시공 전후 비교',

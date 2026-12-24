@@ -9,6 +9,14 @@ export function servicePath(serviceSlug) {
   return `service-${serviceSlug}.html`;
 }
 
+export function portfolioListPath() {
+  return 'portfolio/index.html';
+}
+
+export function portfolioDetailPath(slug) {
+  return `portfolio/${slug}.html`;
+}
+
 export function guServicePath(sigugunSlug, serviceSlug) {
   return `areas/${sigugunSlug}/${serviceSlug}.html`;
 }

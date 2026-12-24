@@ -168,7 +168,12 @@ export function isIndexablePage({
   contentStatus = null,
   hasRegionalContent = false,
 }) {
-  if (pageType === 'HOME' || pageType === 'SERVICE_REP') {
+  if (
+    pageType === 'HOME' ||
+    pageType === 'SERVICE_REP' ||
+    pageType === 'PORTFOLIO_LIST' ||
+    pageType === 'PORTFOLIO_DETAIL'
+  ) {
     return true;
   }
   if (pageType === 'REGIONAL') {

@@ -1,5 +1,6 @@
 import { BEFORE_AFTER_CASES } from '../data/media.mjs';
-import { escapeHtml } from '../lib/routes.mjs';
+import { PORTFOLIO_BY_CASE_ID } from '../data/portfolio.mjs';
+import { portfolioListPath, portfolioDetailPath, escapeHtml } from '../lib/routes.mjs';
 
 const INITIAL_CASE_ID_BY_SERVICE = {
   'window-caulking': 'CASE_05',
@@ -12,11 +13,12 @@ const INITIAL_CASE_ID_BY_SERVICE = {
 
 /**
  * Shared 9-Case Before & After Interactive Comparison Component
- * - Used identically on Main Homepage and all Service/Regional pages.
- * - Pre-selects a matching service case when available without relabeling original work titles.
- * - Reuses central image paths with lazy loading; unselected full-size images are not preloaded.
+ * - Reused on Main Homepage and all Service/Regional pages.
+ * - Adds '시공사례 전체 보기 →' (/portfolio/) and conditional '이 시공사례 자세히 보기 →'
+ *   ONLY for cases that have a published portfolio detail page (CASE_05, CASE_04, CASE_01).
  */
 export function renderBeforeAfterSection({
+  url,
   asset,
   serviceSlug = null,
   heading = '틈새케어 실제 시공 전후 비교',
@@ -28,9 +30,17 @@ export function renderBeforeAfterSection({
     targetId ? BEFORE_AFTER_CASES.findIndex((c) => c.id === targetId) : 0
   );
   const initialCase = BEFORE_AFTER_CASES[initialIdx];
+  const initialPortfolio = PORTFOLIO_BY_CASE_ID.get(initialCase.id) || null;
+  const portfolioListHref = url ? url(portfolioListPath()).replace(/index\.html$/, '') : 'portfolio/';
+  const initialDetailHref =
+    initialPortfolio && url ? url(portfolioDetailPath(initialPortfolio.slug)) : '';
 
-  const caseButtonsHtml = BEFORE_AFTER_CASES.map(
-    (c, idx) => `
+  const caseButtonsHtml = BEFORE_AFTER_CASES.map((c, idx) => {
+    const pf = PORTFOLIO_BY_CASE_ID.get(c.id) || null;
+    const detailHref = pf && url ? url(portfolioDetailPath(pf.slug)) : '';
+    const beforeLabel = pf?.beforeLabel || '시공 전';
+    const afterLabel = pf?.afterLabel || '시공 후';
+    return `
       <button
         type="button"
         class="ba-case-btn${idx === initialIdx ? ' is-active' : ''}"
@@ -40,6 +50,9 @@ export function renderBeforeAfterSection({
         data-after-src="${asset(c.afterPath)}"
         data-before-alt="${escapeHtml(c.beforeAlt)}"
         data-after-alt="${escapeHtml(c.afterAlt)}"
+        data-before-label="${escapeHtml(beforeLabel)}"
+        data-after-label="${escapeHtml(afterLabel)}"
+        data-detail-href="${escapeHtml(detailHref)}"
         aria-pressed="${idx === initialIdx ? 'true' : 'false'}"
       >
         <span class="ba-thumb-wrap">
@@ -55,8 +68,8 @@ export function renderBeforeAfterSection({
         <span class="ba-case-meta">
           <strong>${escapeHtml(c.workTitle)}</strong>
         </span>
-      </button>`
-  ).join('');
+      </button>`;
+  }).join('');
 
   return `
     <section id="before-after" class="section section-white">
@@ -95,8 +108,8 @@ export function renderBeforeAfterSection({
                   decoding="async"
                 >
               </div>
-              <span class="ba-badge ba-badge-before">시공 전</span>
-              <span class="ba-badge ba-badge-after">시공 후</span>
+              <span id="ba-label-before" class="ba-badge ba-badge-before">${escapeHtml(initialPortfolio?.beforeLabel || '시공 전')}</span>
+              <span id="ba-label-after" class="ba-badge ba-badge-after">${escapeHtml(initialPortfolio?.afterLabel || '시공 후')}</span>
               <div class="ba-divider" aria-hidden="true">
                 <span class="ba-handle">↔</span>
               </div>
@@ -117,6 +130,15 @@ export function renderBeforeAfterSection({
               ${caseButtonsHtml}
             </div>
           </div>
+        </div>
+
+        <div class="ba-footer-actions">
+          <a
+            id="ba-detail-link"
+            class="btn-ba-detail"
+            href="${escapeHtml(initialDetailHref || portfolioListHref)}"${initialDetailHref ? '' : ' hidden'}
+          >이 시공사례 자세히 보기 <span aria-hidden="true">→</span></a>
+          <a class="btn-ba-all" href="${escapeHtml(portfolioListHref)}">시공사례 전체 보기 <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>`;

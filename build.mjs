@@ -18,10 +18,20 @@ import {
   ACTIVE_REGION_COUNTS,
   EXCLUDED_REGION_SET,
 } from './src/data/areas.mjs';
-import { homePath, servicePath, regionServicePath } from './src/lib/routes.mjs';
+import { PUBLISHED_PORTFOLIO_CASES, PORTFOLIO_LIST_LASTMOD } from './src/data/portfolio.mjs';
+import { resolvePageLastmod } from './src/data/seo-dates.mjs';
+import {
+  homePath,
+  servicePath,
+  regionServicePath,
+  portfolioListPath,
+  portfolioDetailPath,
+} from './src/lib/routes.mjs';
 import { buildRobotsTxt, generateSitemaps } from './src/lib/seo-files.mjs';
 import { renderHomePage } from './src/templates/home.mjs';
 import { renderServicePage } from './src/templates/service-page.mjs';
+import { renderPortfolioListPage } from './src/templates/portfolio-list.mjs';
+import { renderPortfolioDetailPage } from './src/templates/portfolio-detail.mjs';
 
 const ROOT_DIR = dirname(fileURLToPath(import.meta.url));
 const DIST_DIR = join(ROOT_DIR, 'dist');
@@ -42,6 +52,10 @@ const addExpectedPath = (p) => {
 };
 
 addExpectedPath(homePath());
+addExpectedPath(portfolioListPath());
+for (const pf of PUBLISHED_PORTFOLIO_CASES) {
+  addExpectedPath(portfolioDetailPath(pf.slug));
+}
 for (const service of SERVICES) {
   addExpectedPath(servicePath(service.slug));
   for (const region of ALL_REGIONS) {
@@ -206,7 +220,11 @@ function validateAndWrite({ pagePath, html, expectedTel, region = null, isSubpag
     if (/^(tel:|https?:|mailto:|#)/.test(ref)) continue;
     const cleanRef = ref.split('#')[0].split('?')[0];
     if (!cleanRef) continue;
-    const resolved = normalize(join(dir, cleanRef)).replaceAll('\\', '/');
+    const isDirRef = cleanRef === '.' || cleanRef === './' || cleanRef.endsWith('/');
+    let resolved = normalize(join(dir, cleanRef)).replaceAll('\\', '/');
+    if (isDirRef) {
+      resolved = resolved === '.' ? 'index.html' : `${resolved.replace(/\/$/, '')}/index.html`;
+    }
     if (attr === 'src') {
       if (!validAssetPaths.has(resolved)) {
         totalImageErrors++;
@@ -244,7 +262,47 @@ validateAndWrite({
   expectedTel: resolveContactProfile('CT01').phoneHref,
   isSubpage: false,
 });
-prodIndexableEntries.push({ pagePath: homePath(), pageType: 'HOME', serviceId: null });
+prodIndexableEntries.push({
+  pagePath: homePath(),
+  pageType: 'HOME',
+  serviceId: null,
+  regionType: null,
+  lastmod: resolvePageLastmod(homePath()),
+});
+
+// 3A-2. Portfolio List & Published Detail Pages
+const pfListPath = portfolioListPath();
+validateAndWrite({
+  pagePath: pfListPath,
+  html: renderPortfolioListPage({ buildEnv }),
+  expectedTel: resolveContactProfile('CT01').phoneHref,
+  isSubpage: false,
+});
+prodIndexableEntries.push({
+  pagePath: pfListPath,
+  pageType: 'PORTFOLIO_LIST',
+  serviceId: null,
+  regionType: null,
+  lastmod: resolvePageLastmod(pfListPath, PORTFOLIO_LIST_LASTMOD),
+});
+
+for (const item of PUBLISHED_PORTFOLIO_CASES) {
+  const detailPath = portfolioDetailPath(item.slug);
+  const expectedTel = resolveContactProfile(item.service.contactProfileId).phoneHref;
+  validateAndWrite({
+    pagePath: detailPath,
+    html: renderPortfolioDetailPage({ item, buildEnv }),
+    expectedTel,
+    isSubpage: false,
+  });
+  prodIndexableEntries.push({
+    pagePath: detailPath,
+    pageType: 'PORTFOLIO_DETAIL',
+    serviceId: item.serviceId,
+    regionType: null,
+    lastmod: resolvePageLastmod(detailPath, item.modifiedAt || item.publishedAt),
+  });
+}
 
 // 3B. Service Representative + All Regional Pages
 for (const service of SERVICES) {
@@ -259,7 +317,13 @@ for (const service of SERVICES) {
   });
   pageMasterRows.push(rep.meta);
   contentStatusCounts[rep.meta.contentStatus] = (contentStatusCounts[rep.meta.contentStatus] || 0) + 1;
-  prodIndexableEntries.push({ pagePath: rep.pagePath, pageType: 'SERVICE_REP', serviceId: service.code });
+  prodIndexableEntries.push({
+    pagePath: rep.pagePath,
+    pageType: 'SERVICE_REP',
+    serviceId: service.code,
+    regionType: null,
+    lastmod: resolvePageLastmod(rep.pagePath),
+  });
 
   for (const region of ALL_REGIONS) {
     const res = renderServicePage({ service, region, buildEnv });
@@ -283,6 +347,8 @@ for (const service of SERVICES) {
         pagePath: res.pagePath,
         pageType: 'REGIONAL',
         serviceId: service.code,
+        regionType: region.regionType,
+        lastmod: resolvePageLastmod(res.pagePath),
       });
     } else {
       prodNonIndexableCount++;
@@ -476,6 +542,7 @@ console.log(
       },
       regionCounts: ACTIVE_REGION_COUNTS,
       excludedRegionCount: EXCLUDED_REGION_SET.size,
+      portfolioPublishedCount: PUBLISHED_PORTFOLIO_CASES.length,
     },
     null,
     2

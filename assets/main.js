@@ -44,6 +44,9 @@
     const beforeImg = document.getElementById('ba-img-before');
     const afterImg = document.getElementById('ba-img-after');
     const titleEl = document.getElementById('ba-current-title');
+    const beforeLabelEl = document.getElementById('ba-label-before');
+    const afterLabelEl = document.getElementById('ba-label-after');
+    const detailLinkEl = document.getElementById('ba-detail-link');
     const buttons = document.querySelectorAll('[data-ba-select]');
 
     const updatePosition = (val) => {
@@ -79,12 +82,47 @@
         if (titleEl) {
           titleEl.textContent = btn.dataset.workTitle || '';
         }
+        if (beforeLabelEl) {
+          beforeLabelEl.textContent = btn.dataset.beforeLabel || '시공 전';
+        }
+        if (afterLabelEl) {
+          afterLabelEl.textContent = btn.dataset.afterLabel || '시공 후';
+        }
+        if (detailLinkEl) {
+          const detailHref = btn.dataset.detailHref || '';
+          if (detailHref) {
+            detailLinkEl.setAttribute('href', detailHref);
+            detailLinkEl.hidden = false;
+          } else {
+            detailLinkEl.hidden = true;
+          }
+        }
         updatePosition(50);
       });
     });
   }
 
-  // 3. Keep Main Homepage Metro More-Regions open on PC, collapsed by default on Mobile
+  // 3. Portfolio Category Filter
+  const filterButtons = document.querySelectorAll('[data-portfolio-filter]');
+  const portfolioCards = document.querySelectorAll('[data-portfolio-category]');
+  if (filterButtons.length > 0 && portfolioCards.length > 0) {
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selected = btn.dataset.portfolioFilter || 'ALL';
+        filterButtons.forEach((b) => {
+          const isActive = b === btn;
+          b.classList.toggle('is-active', isActive);
+          b.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+        });
+        portfolioCards.forEach((card) => {
+          const cat = card.dataset.portfolioCategory || '';
+          card.hidden = selected !== 'ALL' && cat !== selected;
+        });
+      });
+    });
+  }
+
+  // 4. Keep Main Homepage Metro More-Regions open on PC, collapsed by default on Mobile
   const metroMoreList = document.querySelectorAll('details.metro-more-regions');
   if (metroMoreList.length > 0) {
     const syncMetroDetails = () => {
