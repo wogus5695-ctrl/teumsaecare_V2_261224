@@ -155,17 +155,20 @@ export function renderLayout({
           <p class="footer-desc">${SITE_CONFIG.tagline}</p>
           <div class="footer-contact-list">
             <p>
-              <span>대표 · 창틀코킹 상담</span>
+              <span>대표 상담</span>
               <a href="${CONTACT_PROFILES.CT01.phoneHref}">${CONTACT_PROFILES.CT01.phone}</a>
-            </p>
-            <p>
-              <span>방수 · 외벽도색 상담</span>
-              <a href="${CONTACT_PROFILES.CT02.phoneHref}">${CONTACT_PROFILES.CT02.phone}</a>
             </p>
             <p>
               <span>카카오톡 상담</span>
               <a href="${SITE_CONFIG.kakaoConsultUrl}" target="_blank" rel="noopener noreferrer">틈새케어 채널 바로가기</a>
             </p>
+            <details class="footer-details">
+              <summary>방수·외벽도색 상담번호 보기 <span class="footer-chevron" aria-hidden="true">⌄</span></summary>
+              <div class="footer-details-body">
+                <span>방수·외벽도색 상담</span>
+                <a href="${CONTACT_PROFILES.CT02.phoneHref}">${CONTACT_PROFILES.CT02.phone}</a>
+              </div>
+            </details>
           </div>
         </div>
 
@@ -190,7 +193,12 @@ export function renderLayout({
       <div class="footer-bottom">
         <div class="footer-business">
           <p>${primary.roleLabel}: ${primary.businessName} | 대표: ${primary.representativeName} | 사업자등록번호: ${primary.businessNumber}</p>
-          <p>${operator.roleLabel}: ${operator.businessName} | 대표: ${operator.representativeName} | 사업자등록번호: ${operator.businessNumber}</p>
+          <details class="footer-details footer-operator-details">
+            <summary>웹사이트 운영 사업자 정보 보기 <span class="footer-chevron" aria-hidden="true">⌄</span></summary>
+            <div class="footer-details-body">
+              <p>${operator.roleLabel}: ${operator.businessName} | 대표: ${operator.representativeName} | 사업자등록번호: ${operator.businessNumber}</p>
+            </div>
+          </details>
         </div>
         <p class="footer-copy">&copy; ${SITE_CONFIG.brandName}. All rights reserved.</p>
       </div>

@@ -1283,6 +1283,61 @@ dd {
   margin-top: 4px;
 }
 
+.footer-details {
+  margin-top: 6px;
+}
+
+.footer-details summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #94A3B8;
+  transition: color 0.15s ease;
+}
+
+.footer-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.footer-details summary:hover,
+.footer-details[open] summary {
+  color: #E2E8F0;
+}
+
+.footer-chevron {
+  display: inline-block;
+  font-size: 12px;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.footer-details[open] .footer-chevron {
+  transform: rotate(180deg);
+}
+
+.footer-details-body {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #CBD5E1;
+}
+
+.footer-operator-details {
+  margin-top: 8px;
+}
+
+.footer-operator-details .footer-details-body p {
+  font-size: 13px;
+  color: #94A3B8;
+}
+
 /* SUBPAGES (Service Representative / Gu / Dong) */
 .br-mobile {
   display: none;
@@ -1516,6 +1571,134 @@ dd {
   font-weight: 700;
   color: var(--primary-dark);
   white-space: nowrap;
+}
+
+/* MAIN HOMEPAGE METRO SERVICE MATRIX CARDS */
+.metro-all-details {
+  position: relative;
+}
+
+.metro-all-details summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.metro-all-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.summary-chevron {
+  display: inline-block;
+  font-size: 12px;
+  transition: transform 0.15s ease;
+}
+
+.metro-all-details[open] .summary-chevron,
+.metro-more-regions[open] .summary-chevron {
+  transform: rotate(180deg);
+}
+
+.metro-all-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 20;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(84px, 1fr));
+  gap: 6px;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+}
+
+.metro-all-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--muted-bg);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.metro-all-link:hover {
+  border-color: var(--primary);
+  background: var(--light-bg);
+  color: var(--primary-dark);
+}
+
+.region-service-table {
+  display: grid;
+}
+
+.region-service-row {
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+}
+
+.region-service-table > .region-service-row:first-child {
+  border-top: none;
+  padding-top: 4px;
+}
+
+.region-row-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.region-row-services {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+
+.region-svc-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 7px 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: center;
+  white-space: nowrap;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.region-svc-btn:hover {
+  border-color: var(--primary);
+  background: var(--light-bg);
+  color: var(--primary-dark);
+}
+
+.metro-more-summary {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .metro-more-regions::details-content {
+    display: block;
+    content-visibility: visible;
+  }
 }
 
 .metro-coverage-list {
@@ -2273,6 +2456,58 @@ dd {
     padding: 9px 8px;
     font-size: 13.5px;
     border-radius: var(--radius-sm);
+  }
+
+  /* MAIN HOMEPAGE METRO SERVICE MATRIX ON MOBILE */
+  .region-service-row {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    padding: 14px 0;
+  }
+
+  .region-row-name {
+    font-size: 15px;
+  }
+
+  .region-row-services {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 7px;
+  }
+
+  .region-svc-btn {
+    min-height: 40px;
+    padding: 8px 4px;
+    font-size: 13px;
+  }
+
+  .metro-more-summary {
+    list-style: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--primary-dark);
+  }
+
+  .metro-more-summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .metro-more-rows {
+    margin-top: 6px;
+  }
+
+  .metro-all-panel {
+    grid-template-columns: repeat(2, minmax(84px, 1fr));
   }
 
   .ba-showcase.is-centered {

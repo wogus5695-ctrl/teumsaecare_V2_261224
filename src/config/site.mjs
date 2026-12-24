@@ -74,16 +74,22 @@ export const ACTIVE_REGIONAL_CONTENT_SERVICES = [
   'S01',
   'S02',
   'S03',
+  'S04',
+  'S05',
+  'S06',
 ];
 
 /**
  * Services whose regional pages are eligible for search engine indexing & XML sitemaps
- * when production indexing mode is active. Add S04~S06 here as they are approved.
+ * when production indexing mode is active.
  */
 export const INDEXABLE_REGIONAL_SERVICES = [
   'S01',
   'S02',
   'S03',
+  'S04',
+  'S05',
+  'S06',
 ];
 
 export const HOLD_REGION_IDS = new Set([

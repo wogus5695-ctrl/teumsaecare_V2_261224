@@ -108,23 +108,56 @@ export function renderHomePage({ buildEnv }) {
     )
     .join('');
 
-  // SECTION 10: Service Coverage (Compact Seoul / Incheon / Gyeonggi hub -> Service Representative #coverage)
-  const metroSummaryHtml = METRO_SIGUGUN_GROUPS.map((grp) => {
-    const sampleLinks = grp.regions.slice(0, 6).map(
-      (r) =>
-        `<a class="coverage-link" href="${url(guServicePath(r.slug, 'window-caulking'))}">${escapeHtml(r.shortName)} 창틀코킹</a>`
+  // SECTION 10: Service Coverage (Seoul / Incheon / Gyeonggi cards with all 6 services per region)
+  const renderRegionServiceRow = (r) => {
+    const svcLinks = SERVICES.map(
+      (s) =>
+        `<a class="region-svc-btn" href="${url(guServicePath(r.slug, s.slug))}" aria-label="${escapeHtml(r.fullName)} ${escapeHtml(s.name)}">${escapeHtml(s.name)}</a>`
     ).join('');
+    return `
+      <div class="region-service-row">
+        <strong class="region-row-name">${escapeHtml(r.shortName)}</strong>
+        <div class="region-row-services">${svcLinks}</div>
+      </div>`;
+  };
+
+  const metroSummaryHtml = METRO_SIGUGUN_GROUPS.map((grp) => {
+    const repRegions = grp.regions.slice(0, 6);
+    const firstRowHtml = repRegions.length > 0 ? renderRegionServiceRow(repRegions[0]) : '';
+    const restRowsHtml = repRegions.slice(1).map(renderRegionServiceRow).join('');
+
     const countLabel =
       grp.metroKey === 'gyeonggi'
         ? `${REGION_META.counts.gyeonggi.citiesAndCounties}개 시·군 · ${REGION_META.counts.gyeonggi.generalDistricts}개 구`
-        : `${grp.regions.length}개 구·군`;
+        : `${grp.regions.length}개 구`;
+
+    const allServicesInMetroLinks = SERVICES.map(
+      (s) =>
+        `<a class="metro-all-link" href="${url(servicePath(s.slug))}#coverage-${grp.metroKey}" aria-label="${escapeHtml(grp.metroName)} 전체 ${escapeHtml(s.name)}">${escapeHtml(s.name)}</a>`
+    ).join('');
+
     return `
-      <div class="coverage-group">
+      <div class="coverage-group metro-card">
         <div class="coverage-group-head">
           <h3>${escapeHtml(grp.metroName)} <span class="coverage-count">(${countLabel})</span></h3>
-          <a class="coverage-more-link" href="${url(servicePath('window-caulking'))}#coverage-${grp.metroKey}">전체 보기 →</a>
+          <details class="metro-all-details">
+            <summary class="coverage-more-link">전체 보기 <span class="summary-chevron" aria-hidden="true">⌄</span></summary>
+            <div class="metro-all-panel" role="group" aria-label="${escapeHtml(grp.metroName)} 서비스별 전체 지역">
+              ${allServicesInMetroLinks}
+            </div>
+          </details>
         </div>
-        <div class="coverage-links">${sampleLinks}</div>
+        <div class="region-service-table">
+          ${firstRowHtml}
+          ${
+            restRowsHtml
+              ? `<details class="metro-more-regions">
+                  <summary class="metro-more-summary">다른 지역 보기 <span class="summary-chevron" aria-hidden="true">⌄</span></summary>
+                  <div class="metro-more-rows">${restRowsHtml}</div>
+                </details>`
+              : ''
+          }
+        </div>
       </div>`;
   }).join('');
 

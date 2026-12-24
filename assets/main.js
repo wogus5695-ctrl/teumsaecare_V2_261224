@@ -83,4 +83,25 @@
       });
     });
   }
+
+  // 3. Keep Main Homepage Metro More-Regions open on PC, collapsed by default on Mobile
+  const metroMoreList = document.querySelectorAll('details.metro-more-regions');
+  if (metroMoreList.length > 0) {
+    const syncMetroDetails = () => {
+      const isPc = window.innerWidth >= 960;
+      metroMoreList.forEach((d) => {
+        if (isPc) d.setAttribute('open', '');
+        else d.removeAttribute('open');
+      });
+    };
+    syncMetroDetails();
+    let lastIsPc = window.innerWidth >= 960;
+    window.addEventListener('resize', () => {
+      const nowIsPc = window.innerWidth >= 960;
+      if (nowIsPc !== lastIsPc) {
+        lastIsPc = nowIsPc;
+        syncMetroDetails();
+      }
+    });
+  }
 })();
