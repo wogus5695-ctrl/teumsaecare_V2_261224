@@ -20,6 +20,11 @@ import {
   escapeHtml,
 } from '../lib/routes.mjs';
 import { substituteTokens } from '../lib/text.mjs';
+import {
+  resolveRegionalKeywords,
+  upgradeRegionalIntroHeading,
+  resolveRegionalSectionHeadings,
+} from '../lib/regional-keywords.mjs';
 import { buildAbsoluteUrl } from '../lib/seo-files.mjs';
 import {
   buildItemListJsonLd,
@@ -156,11 +161,27 @@ export function renderServicePage({ service, region = null, buildEnv }) {
         : '';
 
   // SECTION 03: INTRO
-  const { introHeading, introParagraphs, contentStatus, hasRegionalContent } = resolveIntroContent({
-    service,
-    region,
-    tokens,
-  });
+  const { introHeading: rawIntroHeading, introParagraphs, contentStatus, hasRegionalContent } =
+    resolveIntroContent({
+      service,
+      region,
+      tokens,
+    });
+
+  // STEP 12: Regional keyword heading upgrade (applied ONLY to regional pages; service rep untouched)
+  const regionalKeywords = isRegional ? resolveRegionalKeywords({ region, service }) : null;
+  const introUpgrade = isRegional
+    ? upgradeRegionalIntroHeading({
+        rawHeading: rawIntroHeading,
+        region,
+        service,
+        keywords: regionalKeywords,
+      })
+    : { heading: rawIntroHeading, status: 'SERVICE_REP' };
+  const introHeading = introUpgrade.heading;
+  const regionalSectionHeadings = isRegional
+    ? resolveRegionalSectionHeadings({ serviceCode: service.code, keywords: regionalKeywords })
+    : null;
   const policyInput = {
     pageType: isRegional ? 'REGIONAL' : 'SERVICE_REP',
     serviceId: service.code,
@@ -214,6 +235,9 @@ export function renderServicePage({ service, region = null, buildEnv }) {
   });
 
   // SECTION 09: STRENGTH
+  const strengthHeading = regionalSectionHeadings
+    ? regionalSectionHeadings.strengthHeading
+    : COMMON_CONTENT.strengthHeading;
   const strengthHtml = service.strengths
     .map(
       (st) => `
@@ -226,7 +250,9 @@ export function renderServicePage({ service, region = null, buildEnv }) {
     .join('');
 
   // SECTION 10: TARGET
-  const targetHeading = substituteTokens(COMMON_CONTENT.targetHeading, tokens);
+  const targetHeading = regionalSectionHeadings
+    ? regionalSectionHeadings.targetHeading
+    : substituteTokens(COMMON_CONTENT.targetHeading, tokens);
   const targetsHtml = service.targets
     .map(
       (t) => `
@@ -238,7 +264,9 @@ export function renderServicePage({ service, region = null, buildEnv }) {
     .join('');
 
   // SECTION 11: PRICING
-  const pricingHeading = substituteTokens(COMMON_CONTENT.pricingHeading, tokens);
+  const pricingHeading = regionalSectionHeadings
+    ? regionalSectionHeadings.pricingHeading
+    : substituteTokens(COMMON_CONTENT.pricingHeading, tokens);
   const pricingHtml = service.pricingFactors
     .map(
       (f, idx) => `
@@ -250,6 +278,9 @@ export function renderServicePage({ service, region = null, buildEnv }) {
     .join('');
 
   // SECTION 12: PROCESS
+  const processHeading = regionalSectionHeadings
+    ? regionalSectionHeadings.processHeading
+    : `${service.name} 진행 과정`;
   const processHtml = service.processSteps
     .map(
       (step) => `
@@ -266,7 +297,9 @@ export function renderServicePage({ service, region = null, buildEnv }) {
     .join('');
 
   // SECTION 13: FAQ
-  const faqHeading = substituteTokens(COMMON_CONTENT.faqHeading, tokens);
+  const faqHeading = regionalSectionHeadings
+    ? regionalSectionHeadings.faqHeading
+    : substituteTokens(COMMON_CONTENT.faqHeading, tokens);
   const faqHtml = service.faqs
     .map(
       (item, idx) => `
@@ -555,7 +588,7 @@ export function renderServicePage({ service, region = null, buildEnv }) {
     <section class="section section-muted">
       <div class="container">
         <div class="section-head">
-          <h2>${escapeHtml(COMMON_CONTENT.strengthHeading)}</h2>
+          <h2>${escapeHtml(strengthHeading)}</h2>
         </div>
         <div class="strength-grid">
           ${strengthHtml}
@@ -593,7 +626,7 @@ export function renderServicePage({ service, region = null, buildEnv }) {
     <section class="section section-white">
       <div class="container">
         <div class="section-head">
-          <h2>${escapeHtml(service.name)} 진행 과정</h2>
+          <h2>${escapeHtml(processHeading)}</h2>
         </div>
         <ol class="process-timeline">
           ${processHtml}
@@ -622,7 +655,7 @@ export function renderServicePage({ service, region = null, buildEnv }) {
     <section id="contact" class="final-cta">
       <div class="container final-cta-inner">
         ${isRegional ? `<p class="final-cta-kicker">${escapeHtml(keyword)}</p>` : ''}
-        <h2>${escapeHtml(service.ctaTitle)}</h2>
+        <h2>${escapeHtml(regionalSectionHeadings ? regionalSectionHeadings.ctaTitle : service.ctaTitle)}</h2>
         <p>${escapeHtml(service.ctaDesc)}</p>
         <div class="final-cta-actions">
           <a class="btn btn-primary btn-lg" href="${contact.phoneHref}">전화 상담하기 ${contact.phone}</a>
@@ -687,6 +720,7 @@ export function renderServicePage({ service, region = null, buildEnv }) {
       h1: rawH1,
       description: pageDescription,
       introHeading,
+      introUpgradeStatus: introUpgrade.status,
       introParagraphs,
       contentStatus,
     },

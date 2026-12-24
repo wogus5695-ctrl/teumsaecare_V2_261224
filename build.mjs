@@ -105,6 +105,18 @@ const BROKEN_PARTICLE_PATTERNS = [
   /창틀코킹를/,
   /외벽도색를/,
   /방수을\b/,
+  /창틀코킹는/,
+  /외벽도색는/,
+  /옥상방수은/,
+  /외벽방수은/,
+  /건물방수은/,
+  /지붕방수은/,
+];
+
+const DUPLICATE_KEYWORD_PATTERNS = [
+  /(창틀코킹|옥상방수|외벽방수|건물방수|지붕방수|외벽도색)\s+\1/,
+  /(서울|인천|경기)\s+\1/,
+  /([가-힣]{2,6}(?:시|군|구|동|읍|면|가))\s+\1(?=\s|$|,)/,
 ];
 
 const FORBIDDEN_POLICY_PATTERNS = [
@@ -135,6 +147,12 @@ let totalPhoneErrors = 0;
 let totalContaminationErrors = 0;
 let totalStructuredDataErrors = 0;
 let totalOgErrors = 0;
+let totalDuplicateKeywordErrors = 0;
+const introHeadingUpgradeStats = {
+  UPGRADED: 0,
+  ALREADY_CORE: 0,
+  PRESERVED_EXCEPTION: 0,
+};
 const itemListCountsByType = {
   HOME: 0,
   SERVICE_REP: 0,
@@ -334,6 +352,16 @@ function validateAndWrite({
     }
   }
 
+  for (const m of html.matchAll(/<h[12][^>]*>([\s\S]*?)<\/h[12]>/g)) {
+    const headingText = m[1].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
+    for (const pat of DUPLICATE_KEYWORD_PATTERNS) {
+      if (pat.test(headingText)) {
+        totalDuplicateKeywordErrors++;
+        throw new Error(`[DUPLICATE KEYWORD ERROR] ${pagePath}: "${headingText}" matched ${pat}`);
+      }
+    }
+  }
+
   for (const pat of FORBIDDEN_POLICY_PATTERNS) {
     if (pat.test(html)) {
       throw new Error(`[POLICY ERROR] ${pagePath}: ${pat}`);
@@ -497,6 +525,9 @@ for (const service of SERVICES) {
       indexableInProd: res.indexableInProd,
     });
     pageMasterRows.push(res.meta);
+    if (res.meta.introUpgradeStatus && introHeadingUpgradeStats[res.meta.introUpgradeStatus] !== undefined) {
+      introHeadingUpgradeStats[res.meta.introUpgradeStatus]++;
+    }
     contentStatusCounts[res.meta.contentStatus] = (contentStatusCounts[res.meta.contentStatus] || 0) + 1;
     if (!statusByService[service.code]) statusByService[service.code] = {};
     statusByService[service.code][res.meta.contentStatus] =
@@ -711,7 +742,9 @@ console.log(
         contaminationErrors: totalContaminationErrors,
         structuredDataErrors: totalStructuredDataErrors,
         ogErrors: totalOgErrors,
+        duplicateKeywordErrors: totalDuplicateKeywordErrors,
       },
+      introHeadingUpgradeStats,
       structuredDataSummary: {
         itemListCountsByType,
         itemListTotal:
