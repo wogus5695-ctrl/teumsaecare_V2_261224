@@ -2,6 +2,8 @@ import { SITE_CONFIG, CONTACT_PROFILES } from '../config/site.mjs';
 import { SERVICES } from '../data/services.mjs';
 import { createPathHelpers, homePath, servicePath, portfolioListPath, escapeHtml } from '../lib/routes.mjs';
 import { buildAbsoluteUrl } from '../lib/seo-files.mjs';
+import { renderJsonLdScript } from '../lib/structured-data.mjs';
+import { HERO_MAIN_IMAGE } from '../data/media.mjs';
 
 /**
  * Shared HTML Document Layout (Header, Main, Footer, PC Floating CTA, Mobile Fixed Bottom CTA)
@@ -15,7 +17,9 @@ export function renderLayout({
   contact,
   robotsMeta = 'noindex,nofollow',
   buildEnv = null,
-  ogImagePath = 'hero-main.jpg',
+  ogImage = null,
+  ogImagePath = null,
+  jsonLdBlocks = [],
   isHome = false,
   hasLocalBeforeAfter = isHome,
   hasLocalFaq = true,
@@ -31,7 +35,18 @@ export function renderLayout({
   const naverVerification = isHome
     ? buildEnv?.naverSiteVerification || SITE_CONFIG.naverSiteVerification
     : null;
-  const ogImageUrl = siteOrigin ? `${siteOrigin}/assets/${ogImagePath}` : null;
+  const resolvedOg =
+    ogImage && ogImage.path
+      ? ogImage
+      : ogImagePath
+        ? { path: ogImagePath, width: null, height: null, alt: title }
+        : HERO_MAIN_IMAGE;
+  const ogImageUrl = siteOrigin ? `${siteOrigin}/assets/${resolvedOg.path}` : null;
+  const ogImageAlt = resolvedOg.alt || title;
+  const jsonLdHtml =
+    canonical && Array.isArray(jsonLdBlocks) && jsonLdBlocks.length > 0
+      ? jsonLdBlocks.map((block) => renderJsonLdScript(block)).join('\n  ')
+      : '';
   const aboutHref = isHome ? '#about' : `${homeUrl}#about`;
   const servicesHref = isHome ? '#services' : `${homeUrl}#services`;
   const casesHref = portfolioHref || './';
@@ -66,12 +81,14 @@ export function renderLayout({
   <meta property="og:title" content="${escapeHtml(title)}">
   <meta property="og:description" content="${escapeHtml(description)}">
   <meta property="og:image" content="${escapeHtml(ogImageUrl)}">
+  <meta property="og:image:alt" content="${escapeHtml(ogImageAlt)}">${resolvedOg.width ? `\n  <meta property="og:image:width" content="${resolvedOg.width}">` : ''}${resolvedOg.height ? `\n  <meta property="og:image:height" content="${resolvedOg.height}">` : ''}
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="${escapeHtml(title)}">
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(ogImageUrl)}">` : ''}
   ${naverVerification ? `<meta name="naver-site-verification" content="${escapeHtml(naverVerification)}" />` : ''}
   ${buildEnv?.googleSiteVerification ? `<meta name="google-site-verification" content="${escapeHtml(buildEnv.googleSiteVerification)}">` : ''}
+  ${jsonLdHtml}
   <link rel="icon" type="image/svg+xml" href="${asset('icon.svg')}">
   <link rel="icon" type="image/png" sizes="32x32" href="${asset('icon-32x32.png')}">
   <link rel="shortcut icon" href="${asset('favicon.ico')}">

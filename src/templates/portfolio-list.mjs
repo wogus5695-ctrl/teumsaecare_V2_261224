@@ -2,10 +2,13 @@ import { CONTACT_PROFILES, resolveRobotsMeta } from '../config/site.mjs';
 import { PUBLISHED_PORTFOLIO_CASES } from '../data/portfolio.mjs';
 import {
   createPathHelpers,
+  homePath,
   portfolioListPath,
   portfolioDetailPath,
   escapeHtml,
 } from '../lib/routes.mjs';
+import { buildAbsoluteUrl } from '../lib/seo-files.mjs';
+import { buildItemListJsonLd, buildBreadcrumbJsonLd } from '../lib/structured-data.mjs';
 import { renderLayout } from './layout.mjs';
 
 export function renderPortfolioListPage({ buildEnv }) {
@@ -119,6 +122,42 @@ export function renderPortfolioListPage({ buildEnv }) {
     </section>
   `;
 
+  const leadCase = PUBLISHED_PORTFOLIO_CASES[0] || null;
+  const ogImage = leadCase
+    ? {
+        path: leadCase.media.afterPath,
+        width: leadCase.media.width,
+        height: leadCase.media.height,
+        alt: leadCase.media.afterAlt,
+      }
+    : null;
+
+  const siteOrigin = buildEnv?.siteOrigin || null;
+  const jsonLdBlocks = [];
+  if (siteOrigin && buildEnv?.isProductionIndexingEnabled) {
+    jsonLdBlocks.push(
+      buildBreadcrumbJsonLd({
+        siteOrigin,
+        trail: [
+          { name: '홈', pagePath: homePath() },
+          { name: '시공사례', pagePath },
+        ],
+      })
+    );
+    if (PUBLISHED_PORTFOLIO_CASES.length >= 2) {
+      jsonLdBlocks.push(
+        buildItemListJsonLd({
+          siteOrigin,
+          items: PUBLISHED_PORTFOLIO_CASES.map((c) => ({
+            name: c.title,
+            image: `${siteOrigin}/assets/${c.media.afterPath}`,
+            url: buildAbsoluteUrl(siteOrigin, portfolioDetailPath(c.slug)),
+          })),
+        })
+      );
+    }
+  }
+
   return renderLayout({
     pagePath,
     title: '시공사례 | 창틀코킹·방수·외벽도색 시공 전후 | 틈새케어',
@@ -127,6 +166,8 @@ export function renderPortfolioListPage({ buildEnv }) {
     contact,
     robotsMeta,
     buildEnv,
+    ogImage,
+    jsonLdBlocks,
     isHome: false,
     hasLocalBeforeAfter: false,
     hasLocalFaq: false,

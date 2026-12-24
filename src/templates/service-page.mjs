@@ -20,6 +20,12 @@ import {
   escapeHtml,
 } from '../lib/routes.mjs';
 import { substituteTokens } from '../lib/text.mjs';
+import { buildAbsoluteUrl } from '../lib/seo-files.mjs';
+import {
+  buildItemListJsonLd,
+  buildBreadcrumbJsonLd,
+  buildServiceBreadcrumbTrail,
+} from '../lib/structured-data.mjs';
 import { renderLayout } from './layout.mjs';
 import { renderBeforeAfterSection } from './before-after.mjs';
 
@@ -278,6 +284,45 @@ export function renderServicePage({ service, region = null, buildEnv }) {
     .join('');
 
   // SECTIONS 14~16: HIERARCHICAL INTERNAL LINKS (No orphan pages, zero fabricated neighbors)
+  // Shared single source of truth for BOTH related service image cards AND ItemList JSON-LD
+  const siteOrigin = buildEnv?.siteOrigin || null;
+  const relatedServicesData = SERVICES.filter((s) => s.slug !== service.slug).map((s) => {
+    const targetPath = isRegional
+      ? regionServicePath(region, s.slug, REGION_BY_ID)
+      : servicePath(s.slug);
+    return {
+      name: s.name,
+      relHref: url(targetPath),
+      targetPath,
+      ariaLabel: isRegional ? `${fullPlace} ${s.name}` : `틈새케어 ${s.name}`,
+      image: s.ogImage,
+      absUrl: siteOrigin ? buildAbsoluteUrl(siteOrigin, targetPath) : null,
+      absImage: siteOrigin ? `${siteOrigin}/assets/${s.ogImage.path}` : null,
+    };
+  });
+
+  const renderRelatedServiceCardsHtml = () =>
+    `<div class="related-service-grid">
+      ${relatedServicesData
+        .map(
+          (item) => `
+          <a class="related-service-card" href="${item.relHref}" aria-label="${escapeHtml(item.ariaLabel)}">
+            <div class="related-service-thumb">
+              <img
+                src="${asset(item.image.path)}"
+                alt="${escapeHtml(item.image.alt)}"
+                width="${item.image.width}"
+                height="${item.image.height}"
+                loading="lazy"
+                decoding="async"
+              >
+            </div>
+            <span class="related-service-name">${escapeHtml(item.name)}</span>
+          </a>`
+        )
+        .join('')}
+    </div>`;
+
   let linksSectionHtml = '';
 
   if (!isRegional) {
@@ -299,13 +344,6 @@ export function renderServicePage({ service, region = null, buildEnv }) {
         </div>`;
     }).join('');
 
-    const otherServicesHtml = SERVICES.filter((s) => s.slug !== service.slug)
-      .map(
-        (s) =>
-          `<a class="coverage-link" href="${url(servicePath(s.slug))}">${escapeHtml(s.name)}</a>`
-      )
-      .join('');
-
     linksSectionHtml = `
       <section id="coverage" class="section section-white">
         <div class="container">
@@ -316,9 +354,9 @@ export function renderServicePage({ service, region = null, buildEnv }) {
           <div class="metro-coverage-list">
             ${metroRowsHtml}
           </div>
-          <div class="coverage-group coverage-more-box">
-            <h3>틈새케어 다른 시공 서비스</h3>
-            <div class="coverage-links">${otherServicesHtml}</div>
+          <div class="coverage-group coverage-more-box related-services-box">
+            <h3>틈새케어의 다른 시공 서비스</h3>
+            ${renderRelatedServiceCardsHtml()}
           </div>
         </div>
       </section>`;
@@ -344,18 +382,11 @@ export function renderServicePage({ service, region = null, buildEnv }) {
           </div>`);
       }
 
-      // ② Same-region other 5 services
+      // ② Same-region other 5 services (Image Cards)
       groups.push(`
-        <div class="coverage-group">
-          <h3>${escapeHtml(shortPlace)} 다른 시공 서비스</h3>
-          <div class="coverage-links">
-            ${SERVICES.filter((s) => s.slug !== service.slug)
-              .map(
-                (s) =>
-                  `<a class="coverage-link" href="${url(regionServicePath(region, s.slug, REGION_BY_ID))}">${escapeHtml(shortPlace)} ${escapeHtml(s.name)}</a>`
-              )
-              .join('')}
-          </div>
+        <div class="coverage-group related-services-box">
+          <h3>${escapeHtml(shortPlace)}의 다른 시공 서비스</h3>
+          ${renderRelatedServiceCardsHtml()}
         </div>`);
 
       // ③ Verified geometric neighbor 시·군·구 (only if verified neighbors exist)
@@ -419,18 +450,11 @@ export function renderServicePage({ service, region = null, buildEnv }) {
           <div class="coverage-links">${upperLinks.join('')}</div>
         </div>`);
 
-      // ② Same-local other 5 services
+      // ② Same-local other 5 services (Image Cards)
       groups.push(`
-        <div class="coverage-group">
-          <h3>${escapeHtml(shortPlace)} 다른 시공 서비스</h3>
-          <div class="coverage-links">
-            ${SERVICES.filter((s) => s.slug !== service.slug)
-              .map(
-                (s) =>
-                  `<a class="coverage-link" href="${url(regionServicePath(region, s.slug, REGION_BY_ID))}">${escapeHtml(shortPlace)} ${escapeHtml(s.name)}</a>`
-              )
-              .join('')}
-          </div>
+        <div class="coverage-group related-services-box">
+          <h3>${escapeHtml(shortPlace)}의 다른 시공 서비스</h3>
+          ${renderRelatedServiceCardsHtml()}
         </div>`);
 
       // ③ Verified geometric neighbors OR honest same-parent siblings
@@ -608,6 +632,29 @@ export function renderServicePage({ service, region = null, buildEnv }) {
     </section>
   `;
 
+  const jsonLdBlocks = [];
+  if (siteOrigin && buildEnv?.isProductionIndexingEnabled) {
+    jsonLdBlocks.push(
+      buildBreadcrumbJsonLd({
+        siteOrigin,
+        trail: buildServiceBreadcrumbTrail({ service, region, regionById: REGION_BY_ID }),
+      })
+    );
+    // Omit carousel ItemList on HOLD / noindex pages
+    if (indexableInProd) {
+      jsonLdBlocks.push(
+        buildItemListJsonLd({
+          siteOrigin,
+          items: relatedServicesData.map((item) => ({
+            name: item.name,
+            image: item.absImage,
+            url: item.absUrl,
+          })),
+        })
+      );
+    }
+  }
+
   const html = renderLayout({
     pagePath,
     title: pageTitle,
@@ -615,6 +662,8 @@ export function renderServicePage({ service, region = null, buildEnv }) {
     contact,
     robotsMeta,
     buildEnv,
+    ogImage: service.ogImage,
+    jsonLdBlocks,
     isHome: false,
     hasLocalBeforeAfter: true,
     hasLocalFaq: true,

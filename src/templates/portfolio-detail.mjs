@@ -3,12 +3,14 @@ import { REGION_BY_ID } from '../data/areas.mjs';
 import { PUBLISHED_PORTFOLIO_CASES } from '../data/portfolio.mjs';
 import {
   createPathHelpers,
+  homePath,
   portfolioListPath,
   portfolioDetailPath,
   servicePath,
   regionServicePath,
   escapeHtml,
 } from '../lib/routes.mjs';
+import { buildBreadcrumbJsonLd } from '../lib/structured-data.mjs';
 import { renderLayout } from './layout.mjs';
 
 export function renderPortfolioDetailPage({ item, buildEnv }) {
@@ -193,6 +195,21 @@ export function renderPortfolioDetailPage({ item, buildEnv }) {
     </article>
   `;
 
+  const siteOrigin = buildEnv?.siteOrigin || null;
+  const jsonLdBlocks = [];
+  if (siteOrigin && buildEnv?.isProductionIndexingEnabled) {
+    jsonLdBlocks.push(
+      buildBreadcrumbJsonLd({
+        siteOrigin,
+        trail: [
+          { name: '홈', pagePath: homePath() },
+          { name: '시공사례', pagePath: portfolioListPath() },
+          { name: item.title, pagePath },
+        ],
+      })
+    );
+  }
+
   return renderLayout({
     pagePath,
     title: `${item.title} | 틈새케어`,
@@ -200,7 +217,13 @@ export function renderPortfolioDetailPage({ item, buildEnv }) {
     contact,
     robotsMeta,
     buildEnv,
-    ogImagePath: item.media.afterPath,
+    ogImage: {
+      path: item.media.afterPath,
+      width: item.media.width,
+      height: item.media.height,
+      alt: item.media.afterAlt,
+    },
+    jsonLdBlocks,
     isHome: false,
     hasLocalBeforeAfter: false,
     hasLocalFaq: false,

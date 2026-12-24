@@ -3,6 +3,8 @@ import { SERVICES, COMMON_CONTENT, HOME_CONTENT } from '../data/services.mjs';
 import { REGION_META, METRO_SIGUGUN_GROUPS } from '../data/areas.mjs';
 import { HERO_MAIN_IMAGE, ABOUT_FIELD_IMAGE } from '../data/media.mjs';
 import { createPathHelpers, homePath, servicePath, guServicePath, escapeHtml } from '../lib/routes.mjs';
+import { buildAbsoluteUrl } from '../lib/seo-files.mjs';
+import { buildItemListJsonLd } from '../lib/structured-data.mjs';
 import { renderLayout } from './layout.mjs';
 import { renderBeforeAfterSection } from './before-after.mjs';
 
@@ -318,6 +320,21 @@ export function renderHomePage({ buildEnv }) {
     </section>
   `;
 
+  const siteOrigin = buildEnv?.siteOrigin || null;
+  const jsonLdBlocks = [];
+  if (siteOrigin && buildEnv?.isProductionIndexingEnabled) {
+    jsonLdBlocks.push(
+      buildItemListJsonLd({
+        siteOrigin,
+        items: SERVICES.map((s) => ({
+          name: s.name,
+          image: `${siteOrigin}/assets/${s.cardImage.path}`,
+          url: buildAbsoluteUrl(siteOrigin, servicePath(s.slug)),
+        })),
+      })
+    );
+  }
+
   return renderLayout({
     pagePath,
     title: '틈새케어 | 창틀코킹 · 방수 · 외벽도색 전문',
@@ -326,6 +343,8 @@ export function renderHomePage({ buildEnv }) {
     contact,
     robotsMeta,
     buildEnv,
+    ogImage: HERO_MAIN_IMAGE,
+    jsonLdBlocks,
     isHome: true,
     hasLocalBeforeAfter: true,
     hasLocalFaq: true,

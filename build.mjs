@@ -133,8 +133,41 @@ let totalTokenErrors = 0;
 let totalParticleErrors = 0;
 let totalPhoneErrors = 0;
 let totalContaminationErrors = 0;
+let totalStructuredDataErrors = 0;
+let totalOgErrors = 0;
+const itemListCountsByType = {
+  HOME: 0,
+  SERVICE_REP: 0,
+  REGIONAL_SIGUGUN: 0,
+  REGIONAL_LOCAL: 0,
+  PORTFOLIO_LIST: 0,
+  PORTFOLIO_DETAIL: 0,
+  SKIPPED_NOINDEX: 0,
+};
+let breadcrumbCount = 0;
 
-function validateAndWrite({ pagePath, html, expectedTel, region = null, isSubpage = false }) {
+function absUrlToDistHtmlPath(absUrl, origin) {
+  if (!absUrl || !absUrl.startsWith(`${origin}/`)) return null;
+  const rel = absUrl.slice(origin.length + 1);
+  if (rel === '') return 'index.html';
+  if (rel.endsWith('/')) return `${rel}index.html`;
+  return rel;
+}
+
+function absAssetToDistPath(absUrl, origin) {
+  if (!absUrl || !absUrl.startsWith(`${origin}/assets/`)) return null;
+  return absUrl.slice(origin.length + 1);
+}
+
+function validateAndWrite({
+  pagePath,
+  html,
+  expectedTel,
+  region = null,
+  isSubpage = false,
+  pageType = 'HOME',
+  indexableInProd = true,
+}) {
   const dir = dirname(pagePath);
   ensureDistDir(dir);
   const outFull = join(DIST_DIR, pagePath);
@@ -173,6 +206,111 @@ function validateAndWrite({ pagePath, html, expectedTel, region = null, isSubpag
     if (!html.includes(`type="application/rss+xml"`)) {
       throw new Error(`[RSS LINK ERROR] ${pagePath}: production mode missing RSS autodiscovery link`);
     }
+
+    // Validate OG image tags
+    const ogImgMatch = html.match(/<meta property="og:image" content="([^"]+)">/);
+    const ogAltMatch = html.match(/<meta property="og:image:alt" content="([^"]+)">/);
+    const twImgMatch = html.match(/<meta name="twitter:image" content="([^"]+)">/);
+    if (!ogImgMatch || !ogAltMatch || !twImgMatch) {
+      totalOgErrors++;
+      throw new Error(`[OG ERROR] ${pagePath}: missing og:image / og:image:alt / twitter:image`);
+    }
+    const ogAssetRel = absAssetToDistPath(ogImgMatch[1], buildEnv.siteOrigin);
+    if (!ogAssetRel || !validAssetPaths.has(ogAssetRel)) {
+      totalOgErrors++;
+      throw new Error(`[OG ERROR] ${pagePath}: invalid og:image asset ${ogImgMatch[1]}`);
+    }
+
+    // Validate Naver site verification meta tag (1 on HOME, 0 on subpages)
+    const naverMatches = html.match(/<meta name="naver-site-verification"[^>]*>/g) || [];
+    if (pageType === 'HOME' && naverMatches.length !== 1) {
+      throw new Error(`[NAVER VERIFY ERROR] HOME must have 1 naver-site-verification tag, found ${naverMatches.length}`);
+    }
+    if (pageType !== 'HOME' && naverMatches.length !== 0) {
+      throw new Error(`[NAVER VERIFY ERROR] ${pagePath} must not emit naver-site-verification tag`);
+    }
+
+    // Validate JSON-LD structured data blocks
+    const ldMatches = [...html.matchAll(/<script type="application\/ld\+json">\s*([\s\S]*?)\s*<\/script>/g)];
+    let itemListInPage = 0;
+    let breadcrumbInPage = 0;
+    const selfCanonical = html.match(/<link rel="canonical" href="([^"]+)">/)?.[1] || '';
+
+    for (const m of ldMatches) {
+      let parsed;
+      try {
+        parsed = JSON.parse(m[1]);
+      } catch (err) {
+        totalStructuredDataErrors++;
+        throw new Error(`[JSON-LD PARSE ERROR] ${pagePath}: ${err.message}`);
+      }
+      if (parsed['@type'] === 'ItemList') {
+        itemListInPage++;
+        if (!indexableInProd) {
+          totalStructuredDataErrors++;
+          throw new Error(`[JSON-LD ERROR] ${pagePath}: ItemList must not be emitted on noindex page`);
+        }
+        const els = parsed.itemListElement || [];
+        const seenU = new Set();
+        const seenI = new Set();
+        els.forEach((el, idx) => {
+          if (el.position !== idx + 1 || !el.name || !el.url || !el.image) {
+            totalStructuredDataErrors++;
+            throw new Error(`[JSON-LD ERROR] ${pagePath}: invalid ItemList item at ${idx + 1}`);
+          }
+          if (el.url === selfCanonical) {
+            totalStructuredDataErrors++;
+            throw new Error(`[JSON-LD ERROR] ${pagePath}: ItemList contains self URL`);
+          }
+          if (seenU.has(el.url) || seenI.has(el.image)) {
+            totalStructuredDataErrors++;
+            throw new Error(`[JSON-LD ERROR] ${pagePath}: duplicate url/image in ItemList`);
+          }
+          seenU.add(el.url);
+          seenI.add(el.image);
+          const targetHtml = absUrlToDistHtmlPath(el.url, buildEnv.siteOrigin);
+          const targetAsset = absAssetToDistPath(el.image, buildEnv.siteOrigin);
+          if (!targetHtml || !validHtmlPaths.has(targetHtml)) {
+            totalStructuredDataErrors++;
+            throw new Error(`[JSON-LD ERROR] ${pagePath}: ItemList url target missing (${el.url})`);
+          }
+          if (!targetAsset || !validAssetPaths.has(targetAsset)) {
+            totalStructuredDataErrors++;
+            throw new Error(`[JSON-LD ERROR] ${pagePath}: ItemList image asset missing (${el.image})`);
+          }
+        });
+      } else if (parsed['@type'] === 'BreadcrumbList') {
+        breadcrumbInPage++;
+        const els = parsed.itemListElement || [];
+        els.forEach((el, idx) => {
+          if (el.position !== idx + 1 || !el.name || !el.item) {
+            totalStructuredDataErrors++;
+            throw new Error(`[JSON-LD ERROR] ${pagePath}: invalid BreadcrumbList item at ${idx + 1}`);
+          }
+          const targetHtml = absUrlToDistHtmlPath(el.item, buildEnv.siteOrigin);
+          if (!targetHtml || !validHtmlPaths.has(targetHtml)) {
+            totalStructuredDataErrors++;
+            throw new Error(`[JSON-LD ERROR] ${pagePath}: BreadcrumbList target missing (${el.item})`);
+          }
+        });
+      }
+    }
+
+    if (itemListInPage > 1 || breadcrumbInPage > 1) {
+      totalStructuredDataErrors++;
+      throw new Error(`[JSON-LD ERROR] ${pagePath}: duplicate ItemList/BreadcrumbList`);
+    }
+    if (itemListInPage === 1) {
+      if (pageType === 'REGIONAL') {
+        if (region?.regionType === 'LOCAL') itemListCountsByType.REGIONAL_LOCAL++;
+        else itemListCountsByType.REGIONAL_SIGUGUN++;
+      } else if (itemListCountsByType[pageType] !== undefined) {
+        itemListCountsByType[pageType]++;
+      }
+    } else if (!indexableInProd) {
+      itemListCountsByType.SKIPPED_NOINDEX++;
+    }
+    if (breadcrumbInPage === 1) breadcrumbCount++;
   }
 
   if (!html.includes(`href="${expectedTel}"`)) {
@@ -265,6 +403,8 @@ validateAndWrite({
   html: renderHomePage({ buildEnv }),
   expectedTel: resolveContactProfile('CT01').phoneHref,
   isSubpage: false,
+  pageType: 'HOME',
+  indexableInProd: true,
 });
 prodIndexableEntries.push({
   pagePath: homePath(),
@@ -281,6 +421,8 @@ validateAndWrite({
   html: renderPortfolioListPage({ buildEnv }),
   expectedTel: resolveContactProfile('CT01').phoneHref,
   isSubpage: false,
+  pageType: 'PORTFOLIO_LIST',
+  indexableInProd: true,
 });
 prodIndexableEntries.push({
   pagePath: pfListPath,
@@ -301,6 +443,8 @@ for (const item of PUBLISHED_PORTFOLIO_CASES) {
     html: renderPortfolioDetailPage({ item, buildEnv }),
     expectedTel,
     isSubpage: false,
+    pageType: 'PORTFOLIO_DETAIL',
+    indexableInProd: true,
   });
   prodIndexableEntries.push({
     pagePath: detailPath,
@@ -325,6 +469,8 @@ for (const service of SERVICES) {
     html: rep.html,
     expectedTel,
     isSubpage: true,
+    pageType: 'SERVICE_REP',
+    indexableInProd: true,
   });
   pageMasterRows.push(rep.meta);
   contentStatusCounts[rep.meta.contentStatus] = (contentStatusCounts[rep.meta.contentStatus] || 0) + 1;
@@ -347,6 +493,8 @@ for (const service of SERVICES) {
       expectedTel,
       region,
       isSubpage: true,
+      pageType: 'REGIONAL',
+      indexableInProd: res.indexableInProd,
     });
     pageMasterRows.push(res.meta);
     contentStatusCounts[res.meta.contentStatus] = (contentStatusCounts[res.meta.contentStatus] || 0) + 1;
@@ -561,6 +709,18 @@ console.log(
         particleErrors: totalParticleErrors,
         phoneErrors: totalPhoneErrors,
         contaminationErrors: totalContaminationErrors,
+        structuredDataErrors: totalStructuredDataErrors,
+        ogErrors: totalOgErrors,
+      },
+      structuredDataSummary: {
+        itemListCountsByType,
+        itemListTotal:
+          itemListCountsByType.HOME +
+          itemListCountsByType.SERVICE_REP +
+          itemListCountsByType.REGIONAL_SIGUGUN +
+          itemListCountsByType.REGIONAL_LOCAL +
+          itemListCountsByType.PORTFOLIO_LIST,
+        breadcrumbTotal: breadcrumbCount,
       },
       regionalImportStats: REGIONAL_IMPORT_STATS,
       contentStatusCounts,

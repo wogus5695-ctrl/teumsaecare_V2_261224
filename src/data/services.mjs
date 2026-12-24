@@ -96,6 +96,12 @@ const SERVICE_TECH_REGISTRY = [
       height: 900,
       alt: '외부 창틀 실리콘 보수 및 창틀코킹 작업 현장',
     },
+    ogImage: {
+      path: 'hero-window-caulking.jpg',
+      width: 1600,
+      height: 1200,
+      alt: '창틀코킹 및 창틀누수 보수 작업 현장',
+    },
     beforeAfterCaseIds: ['CASE_05', 'CASE_07'],
     detailImages: [
       {
@@ -134,6 +140,12 @@ const SERVICE_TECH_REGISTRY = [
       width: 1200,
       height: 1201,
       alt: '옥상 바닥과 난간벽 방수층 시공 마감 모습',
+    },
+    ogImage: {
+      path: 'hero-rooftop-waterproofing.jpg',
+      width: 1600,
+      height: 1200,
+      alt: '옥상방수 및 옥상 빗물누수 보수 작업 현장',
     },
     beforeAfterCaseIds: ['CASE_04', 'CASE_09'],
     detailImages: [
@@ -174,6 +186,12 @@ const SERVICE_TECH_REGISTRY = [
       height: 900,
       alt: '건물 외벽 균열 보수 및 외벽방수 시공 현장',
     },
+    ogImage: {
+      path: 'hero-exterior-wall-waterproofing.jpg',
+      width: 1600,
+      height: 1200,
+      alt: '외벽방수 및 외벽누수 보수 작업 현장',
+    },
     beforeAfterCaseIds: [],
     detailImages: [
       {
@@ -212,6 +230,12 @@ const SERVICE_TECH_REGISTRY = [
       width: 1200,
       height: 900,
       alt: '빌라 및 상가 건물 외부 종합 방수 시공 모습',
+    },
+    ogImage: {
+      path: 'hero-building-waterproofing.jpg',
+      width: 1400,
+      height: 1050,
+      alt: '건물방수 및 복합 빗물누수 보수 작업 현장',
     },
     beforeAfterCaseIds: [],
     detailImages: [
@@ -252,6 +276,12 @@ const SERVICE_TECH_REGISTRY = [
       height: 900,
       alt: '주택 및 상가 지붕 접합부 방수 보수 시공 현장',
     },
+    ogImage: {
+      path: 'hero-roof-waterproofing.jpg',
+      width: 1600,
+      height: 1200,
+      alt: '지붕방수 및 지붕누수 보수 작업 현장',
+    },
     beforeAfterCaseIds: ['CASE_02', 'CASE_06'],
     detailImages: [
       {
@@ -290,6 +320,12 @@ const SERVICE_TECH_REGISTRY = [
       width: 1200,
       height: 1600,
       alt: '노후 건물 외벽 바탕 정리 및 외벽도색 작업 모습',
+    },
+    ogImage: {
+      path: 'hero-exterior-painting.jpg',
+      width: 1600,
+      height: 1200,
+      alt: '노후 건물 외벽도색 및 외벽 도장 작업 현장',
     },
     beforeAfterCaseIds: ['CASE_01', 'CASE_08'],
     detailImages: [
