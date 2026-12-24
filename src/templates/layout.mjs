@@ -28,6 +28,9 @@ export function renderLayout({
   const siteOrigin = buildEnv?.siteOrigin || null;
   const canonical = siteOrigin ? buildAbsoluteUrl(siteOrigin, pagePath) : null;
   const rssHref = buildEnv?.isProductionIndexingEnabled && siteOrigin ? `${siteOrigin}/rss.xml` : null;
+  const naverVerification = isHome
+    ? buildEnv?.naverSiteVerification || SITE_CONFIG.naverSiteVerification
+    : null;
   const ogImageUrl = siteOrigin ? `${siteOrigin}/assets/${ogImagePath}` : null;
   const aboutHref = isHome ? '#about' : `${homeUrl}#about`;
   const servicesHref = isHome ? '#services' : `${homeUrl}#services`;
@@ -67,7 +70,7 @@ export function renderLayout({
   <meta name="twitter:title" content="${escapeHtml(title)}">
   <meta name="twitter:description" content="${escapeHtml(description)}">
   <meta name="twitter:image" content="${escapeHtml(ogImageUrl)}">` : ''}
-  ${buildEnv?.naverSiteVerification ? `<meta name="naver-site-verification" content="${escapeHtml(buildEnv.naverSiteVerification)}">` : ''}
+  ${naverVerification ? `<meta name="naver-site-verification" content="${escapeHtml(naverVerification)}" />` : ''}
   ${buildEnv?.googleSiteVerification ? `<meta name="google-site-verification" content="${escapeHtml(buildEnv.googleSiteVerification)}">` : ''}
   <link rel="icon" type="image/svg+xml" href="${asset('icon.svg')}">
   <link rel="icon" type="image/png" sizes="32x32" href="${asset('icon-32x32.png')}">

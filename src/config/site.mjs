@@ -9,6 +9,7 @@ export const SITE_CONFIG = {
   brandNameEn: 'TEUMSAECARE',
   tagline: '창틀코킹 · 방수 · 외벽도색 전문',
   kakaoConsultUrl: 'https://pf.kakao.com/_xjbFxfX',
+  naverSiteVerification: '0030e2960109bdd03808116126120ec18a32afe5',
   designTokens: {
     primary: '#0D9488',
     primaryDark: '#0F766E',
