@@ -151,6 +151,10 @@ function validateAndWrite({ pagePath, html, expectedTel, region = null, isSubpag
     if (html.includes('<link rel="canonical"')) {
       throw new Error(`[CANONICAL ERROR] ${pagePath}: staging mode must not emit canonical`);
     }
+  } else {
+    if (!html.includes(`<link rel="canonical" href="${buildEnv.siteOrigin}/`)) {
+      throw new Error(`[CANONICAL ERROR] ${pagePath}: production mode missing official Self Canonical`);
+    }
   }
 
   if (!html.includes(`href="${expectedTel}"`)) {

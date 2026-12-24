@@ -139,9 +139,15 @@ export function renderServicePage({ service, region = null, buildEnv }) {
   const pageDescription = substituteTokens(seoEntry.description, tokens);
   const rawH1 = substituteTokens(seoEntry.h1, tokens);
 
-  // SECTION 02: HERO
-  const heroKicker = fullPlace ? `${fullPlace} · ${service.name}` : `건물 외부 시공 · ${service.name}`;
+  // SECTION 02: HERO (H1 -> Related Keywords -> Subtitle -> CTAs; top badge removed)
   const heroH1Html = formatHeroH1(rawH1);
+  const kws = service.heroKeywords || [];
+  const heroKeywordsHtml =
+    kws.length === 4
+      ? `<p class="sub-hero-keywords"><span class="kw-group"><span>${escapeHtml(kws[0])}</span><span class="kw-dot" aria-hidden="true">·</span><span>${escapeHtml(kws[1])}</span></span><span class="kw-dot kw-dot-mid" aria-hidden="true">·</span><span class="kw-group"><span>${escapeHtml(kws[2])}</span><span class="kw-dot" aria-hidden="true">·</span><span>${escapeHtml(kws[3])}</span></span></p>`
+      : kws.length > 0
+        ? `<p class="sub-hero-keywords">${kws.map((k) => `<span>${escapeHtml(k)}</span>`).join('<span class="kw-dot" aria-hidden="true">·</span>')}</p>`
+        : '';
 
   // SECTION 03: INTRO
   const { introHeading, introParagraphs, contentStatus, hasRegionalContent } = resolveIntroContent({
@@ -479,8 +485,8 @@ export function renderServicePage({ service, region = null, buildEnv }) {
     <!-- SECTION 02: SUBPAGE HERO -->
     <section class="sub-hero">
       <div class="container sub-hero-inner">
-        <p class="sub-hero-kicker">${escapeHtml(heroKicker)}</p>
         <h1>${heroH1Html}</h1>
+        ${heroKeywordsHtml}
         <p class="sub-hero-desc">${escapeHtml(service.heroSubtitle)}</p>
         <div class="sub-hero-cta">
           <a class="btn btn-primary btn-lg" href="${contact.phoneHref}">${escapeHtml(COMMON_CONTENT.phoneLabel)}</a>

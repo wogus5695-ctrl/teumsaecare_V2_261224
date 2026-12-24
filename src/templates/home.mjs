@@ -130,7 +130,7 @@ export function renderHomePage({ buildEnv }) {
 
   const serviceCoverageHubLinks = SERVICES.map(
     (s) =>
-      `<a class="coverage-link" href="${url(servicePath(s.slug))}#coverage">지역별 ${escapeHtml(s.name)} 전체 보기</a>`
+      `<a class="coverage-link service-hub-btn" href="${url(servicePath(s.slug))}#coverage">${escapeHtml(s.name)}</a>`
   ).join('');
 
   const bodyContent = `
@@ -264,7 +264,7 @@ export function renderHomePage({ buildEnv }) {
         <div class="coverage-wrap">
           <div class="coverage-group">
             <h3>서비스별 전체 지역 찾기</h3>
-            <div class="coverage-links">${serviceCoverageHubLinks}</div>
+            <div class="service-coverage-grid">${serviceCoverageHubLinks}</div>
           </div>
           ${metroSummaryHtml}
         </div>

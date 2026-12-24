@@ -1136,6 +1136,18 @@ dd {
   transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
 }
 
+.service-coverage-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 10px;
+}
+
+.service-hub-btn {
+  width: 100%;
+  min-height: 44px;
+  text-align: center;
+}
+
 .coverage-link:hover {
   border-color: var(--primary);
   background: var(--light-bg);
@@ -1279,24 +1291,12 @@ dd {
 .sub-hero {
   background: linear-gradient(120deg, #0F172A 0%, #103C3C 55%, #0F766E 100%);
   color: var(--surface);
-  padding-block: 68px 64px;
+  padding-block: 64px 60px;
   text-align: center;
 }
 
 .sub-hero-inner {
-  max-width: 860px;
-}
-
-.sub-hero-kicker {
-  display: inline-block;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: #CCFBF1;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(94, 234, 212, 0.35);
-  padding: 5px 14px;
-  border-radius: 999px;
-  margin-bottom: 18px;
+  max-width: 1040px;
 }
 
 .sub-hero h1 {
@@ -1315,11 +1315,37 @@ dd {
   font-style: normal;
 }
 
+.sub-hero-keywords {
+  margin: 20px auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px 0;
+  font-size: 17.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: #99F6E4;
+  letter-spacing: -0.015em;
+}
+
+.sub-hero-keywords .kw-group {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.sub-hero-keywords .kw-dot {
+  margin-inline: 10px;
+  color: rgba(153, 246, 228, 0.55);
+  font-weight: 400;
+}
+
 .sub-hero-desc {
-  margin: 18px auto 0;
-  max-width: 640px;
+  margin: 12px auto 0;
+  max-width: 980px;
   font-size: 17px;
-  line-height: 1.68;
+  line-height: 1.65;
   color: rgba(248, 250, 252, 0.92);
 }
 
@@ -2034,6 +2060,11 @@ dd {
     gap: 8px;
   }
 
+  .service-coverage-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
   .coverage-link {
     padding: 10px 8px;
     font-size: 13.5px;
@@ -2123,12 +2154,7 @@ dd {
   }
 
   .sub-hero {
-    padding-block: 48px 44px;
-  }
-
-  .sub-hero-kicker {
-    font-size: 12.5px;
-    margin-bottom: 14px;
+    padding-block: 44px 40px;
   }
 
   .sub-hero h1 {
@@ -2136,9 +2162,21 @@ dd {
     line-height: 1.36;
   }
 
+  .sub-hero-keywords {
+    margin-top: 14px;
+    font-size: 14.5px;
+    gap: 4px 0;
+  }
+
+  .sub-hero-keywords .kw-dot {
+    margin-inline: 7px;
+  }
+
   .sub-hero-desc {
     font-size: 15px;
-    margin-top: 14px;
+    line-height: 1.62;
+    margin-top: 10px;
+    text-wrap: pretty;
   }
 
   .sub-hero-cta {
@@ -2267,6 +2305,23 @@ dd {
 
   .pricing-card strong {
     font-size: 14px;
+  }
+}
+
+@media (max-width: 639px) {
+  .service-coverage-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 480px) {
+  .sub-hero-keywords {
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .sub-hero-keywords .kw-dot-mid {
+    display: none;
   }
 }
 

@@ -57,6 +57,15 @@ if (existsSync(REGIONAL_CONTENT_DIR)) {
   }
 }
 
+export const HERO_KEYWORDS_BY_SERVICE = {
+  S01: ['창틀누수', '창틀실리콘', '샷시코킹', '빗물누수'],
+  S02: ['옥상누수', '옥상우레탄방수', '옥상방수공사', '옥상물고임'],
+  S03: ['외벽누수', '외벽균열', '발수코팅', '도막방수'],
+  S04: ['건물누수', '빌라방수', '상가방수', '빗물누수'],
+  S05: ['지붕누수', '판넬지붕방수', '싱글지붕방수', '시트방수'],
+  S06: ['외벽페인트', '건물도색', '공장도색', '외벽도장'],
+};
+
 export const CONSULT_CARD_CHECKLIST = {
   S01: ['현장 주소와 층수', '문제가 발생한 창문 전체 사진', '물이 새거나 실리콘이 손상된 부분'],
   S02: ['현장의 정확한 주소', '옥상 전체가 보이는 사진', '바닥이나 방수층이 손상된 부분'],
@@ -331,6 +340,7 @@ export const SERVICES = SERVICE_TECH_REGISTRY.map((tech) => {
   return {
     ...tech,
     name: approved.name,
+    heroKeywords: HERO_KEYWORDS_BY_SERVICE[tech.code] || [],
     titleTag: approved.titleTag,
     shortDesc: approved.shortDesc,
     mobileDesc: approved.mobileDesc,
