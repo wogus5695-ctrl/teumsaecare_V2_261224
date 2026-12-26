@@ -68,12 +68,12 @@ for (const service of SERVICES) {
 mkdirSync(DIST_DIR, { recursive: true });
 const validPublicFiles = new Set();
 
-function copyPublicFile(srcRel) {
+function copyPublicFile(srcRel, dstRel = srcRel) {
   const srcFull = join(ROOT_DIR, srcRel);
-  const dstFull = join(DIST_DIR, srcRel);
+  const dstFull = join(DIST_DIR, dstRel);
   mkdirSync(dirname(dstFull), { recursive: true });
   copyFileSync(srcFull, dstFull);
-  const norm = srcRel.replaceAll('\\', '/');
+  const norm = dstRel.replaceAll('\\', '/');
   validPublicFiles.add(norm);
   return statSync(dstFull).size;
 }
@@ -96,6 +96,15 @@ function copyAssetsDir(dir) {
   }
 }
 copyAssetsDir(join(ROOT_DIR, 'assets'));
+
+// Serve existing favicon.ico at root path (/favicon.ico) for search crawler compatibility
+const rootFaviconSrc = 'assets/favicon.ico';
+if (!existsSync(join(ROOT_DIR, rootFaviconSrc))) {
+  throw new Error(`[FAVICON ERROR] Missing source favicon: ${rootFaviconSrc}`);
+}
+validAssetPaths.add('favicon.ico');
+assetTotalBytes += copyPublicFile(rootFaviconSrc, 'favicon.ico');
+assetFileCount++;
 
 const BROKEN_PARTICLE_PATTERNS = [
   /옥상방수을/,
