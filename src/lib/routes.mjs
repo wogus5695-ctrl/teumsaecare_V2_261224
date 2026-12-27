@@ -5,6 +5,10 @@ export function homePath() {
   return 'index.html';
 }
 
+export function privacyPath() {
+  return 'privacy.html';
+}
+
 export function servicePath(serviceSlug) {
   return `service-${serviceSlug}.html`;
 }

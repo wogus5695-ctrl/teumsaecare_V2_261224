@@ -60,6 +60,9 @@ export function resolveSitemapMeta({ pageType, regionType = null }) {
   if (pageType === 'SERVICE_REP' || pageType === 'PORTFOLIO_LIST') {
     return { changefreq: 'weekly', priority: '0.9' };
   }
+  if (pageType === 'PRIVACY') {
+    return { changefreq: 'yearly', priority: '0.3' };
+  }
   if (pageType === 'PORTFOLIO_DETAIL') {
     return { changefreq: 'monthly', priority: '0.8' };
   }
@@ -102,7 +105,7 @@ export function generateSitemaps({
     const item = { loc, lastmod, changefreq, priority };
 
     let bucketName;
-    if (entry.pageType === 'HOME' || entry.pageType === 'SERVICE_REP') {
+    if (entry.pageType === 'HOME' || entry.pageType === 'SERVICE_REP' || entry.pageType === 'PRIVACY') {
       bucketName = 'sitemap-pages.xml';
     } else if (entry.pageType === 'PORTFOLIO_LIST' || entry.pageType === 'PORTFOLIO_DETAIL') {
       bucketName = 'sitemap-portfolio.xml';

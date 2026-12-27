@@ -27,13 +27,21 @@ export const SITE_CONFIG = {
       businessName: '레인픽스',
       representativeName: '최형화',
       businessNumber: '877-09-03230',
+      address: '서울 종로구 창의문로5길 7 2층 201호',
     },
     operator: {
       roleLabel: '웹사이트 운영',
       businessName: '올케어서비스',
       representativeName: '김재현',
       businessNumber: '405-15-02677',
+      address: '경기도 파주시 동패동 12-2 201호',
     },
+  },
+  privacyOfficer: {
+    name: '최형화',
+    title: '대표',
+    affiliation: '레인픽스',
+    phone: '010-3951-6831',
   },
 };
 
@@ -173,7 +181,8 @@ export function isIndexablePage({
     pageType === 'HOME' ||
     pageType === 'SERVICE_REP' ||
     pageType === 'PORTFOLIO_LIST' ||
-    pageType === 'PORTFOLIO_DETAIL'
+    pageType === 'PORTFOLIO_DETAIL' ||
+    pageType === 'PRIVACY'
   ) {
     return true;
   }

@@ -1,6 +1,6 @@
 import { SITE_CONFIG, CONTACT_PROFILES } from '../config/site.mjs';
 import { SERVICES } from '../data/services.mjs';
-import { createPathHelpers, homePath, servicePath, portfolioListPath, escapeHtml } from '../lib/routes.mjs';
+import { createPathHelpers, homePath, privacyPath, servicePath, portfolioListPath, escapeHtml } from '../lib/routes.mjs';
 import { buildAbsoluteUrl } from '../lib/seo-files.mjs';
 import { renderJsonLdScript } from '../lib/structured-data.mjs';
 import { HERO_MAIN_IMAGE } from '../data/media.mjs';
@@ -28,6 +28,7 @@ export function renderLayout({
 }) {
   const { url, asset } = createPathHelpers(pagePath);
   const homeUrl = url(homePath());
+  const privacyHref = url(privacyPath());
   const portfolioHref = url(portfolioListPath()).replace(/index\.html$/, '');
   const siteOrigin = buildEnv?.siteOrigin || null;
   const canonical = siteOrigin ? buildAbsoluteUrl(siteOrigin, pagePath) : null;
@@ -217,14 +218,19 @@ export function renderLayout({
       <div class="footer-bottom">
         <div class="footer-business">
           <p>${primary.roleLabel}: ${primary.businessName} | 대표: ${primary.representativeName} | 사업자등록번호: ${primary.businessNumber}</p>
+          <p class="footer-business-address">주소: ${primary.address}</p>
           <details class="footer-details footer-operator-details">
             <summary>웹사이트 운영 사업자 정보 보기 <span class="footer-chevron" aria-hidden="true">⌄</span></summary>
             <div class="footer-details-body">
               <p>${operator.roleLabel}: ${operator.businessName} | 대표: ${operator.representativeName} | 사업자등록번호: ${operator.businessNumber}</p>
+              <p class="footer-business-address">주소: ${operator.address}</p>
             </div>
           </details>
         </div>
-        <p class="footer-copy">&copy; ${SITE_CONFIG.brandName}. All rights reserved.</p>
+        <div class="footer-bottom-meta">
+          <a href="${privacyHref}" class="footer-privacy-link">개인정보 처리방침</a>
+          <p class="footer-copy">&copy; ${SITE_CONFIG.brandName}. All rights reserved.</p>
+        </div>
       </div>
     </div>
   </footer>

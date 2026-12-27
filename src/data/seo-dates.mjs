@@ -13,6 +13,11 @@
 export const INITIAL_BASELINE_DATE = '2026-12-24';
 
 /**
+ * 개인정보 처리방침(/privacy.html) 최초 공개일 (KST YYYY-MM-DD, Git 영구 관리)
+ */
+export const PRIVACY_PUBLISHED_DATE = '2026-12-27';
+
+/**
  * 개별 URL의 실제 콘텐츠 수정일 기록 (key: dist 기준 상대 경로, value: YYYY-MM-DD)
  * 예: 'service-window-caulking.html': '2026-12-28'
  */

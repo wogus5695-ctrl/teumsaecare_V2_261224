@@ -19,9 +19,10 @@ import {
   EXCLUDED_REGION_SET,
 } from './src/data/areas.mjs';
 import { PUBLISHED_PORTFOLIO_CASES, PORTFOLIO_LIST_LASTMOD } from './src/data/portfolio.mjs';
-import { resolvePageLastmod } from './src/data/seo-dates.mjs';
+import { PRIVACY_PUBLISHED_DATE, resolvePageLastmod } from './src/data/seo-dates.mjs';
 import {
   homePath,
+  privacyPath,
   servicePath,
   regionServicePath,
   portfolioListPath,
@@ -30,6 +31,7 @@ import {
 import { buildRobotsTxt, generateSitemaps } from './src/lib/seo-files.mjs';
 import { generatePortfolioRss } from './src/lib/rss.mjs';
 import { renderHomePage } from './src/templates/home.mjs';
+import { renderPrivacyPage } from './src/templates/privacy.mjs';
 import { renderServicePage } from './src/templates/service-page.mjs';
 import { renderPortfolioListPage } from './src/templates/portfolio-list.mjs';
 import { renderPortfolioDetailPage } from './src/templates/portfolio-detail.mjs';
@@ -53,6 +55,7 @@ const addExpectedPath = (p) => {
 };
 
 addExpectedPath(homePath());
+addExpectedPath(privacyPath());
 addExpectedPath(portfolioListPath());
 for (const pf of PUBLISHED_PORTFOLIO_CASES) {
   addExpectedPath(portfolioDetailPath(pf.slug));
@@ -449,6 +452,26 @@ prodIndexableEntries.push({
   serviceId: null,
   regionType: null,
   lastmod: resolvePageLastmod({ pagePath: homePath() }),
+});
+
+// 3A-1. Privacy Policy Page (/privacy.html)
+validateAndWrite({
+  pagePath: privacyPath(),
+  html: renderPrivacyPage({ buildEnv }),
+  expectedTel: resolveContactProfile('CT01').phoneHref,
+  isSubpage: false,
+  pageType: 'PRIVACY',
+  indexableInProd: true,
+});
+prodIndexableEntries.push({
+  pagePath: privacyPath(),
+  pageType: 'PRIVACY',
+  serviceId: null,
+  regionType: null,
+  lastmod: resolvePageLastmod({
+    pagePath: privacyPath(),
+    publishedAt: PRIVACY_PUBLISHED_DATE,
+  }),
 });
 
 // 3A-2. Portfolio List & Published Detail Pages
