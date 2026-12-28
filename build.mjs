@@ -609,8 +609,18 @@ if (buildEnv.isProductionIndexingEnabled && buildEnv.siteOrigin) {
     indexableEntries: prodIndexableEntries,
   });
   for (const [filename, xml] of sitemaps.files) {
-    if (xml.includes('/rss.xml</loc>')) {
-      throw new Error(`[SITEMAP ERROR] ${filename} must not contain rss.xml`);
+    if (xml.includes('/rss.xml</loc>') || xml.includes('/favicon.ico</loc>')) {
+      throw new Error(`[SITEMAP ERROR] ${filename} contains forbidden non-HTML URL`);
+    }
+    if (filename === 'sitemap.xml') {
+      if (!xml.includes('<urlset ') || xml.includes('<sitemapindex') || xml.includes('<sitemap>')) {
+        throw new Error('[SITEMAP ERROR] Root sitemap.xml must be a flat <urlset> with no <sitemapindex>/<sitemap>');
+      }
+      if (sitemaps.rootUrlCount !== sitemaps.totalUniqueLocs) {
+        throw new Error(
+          `[SITEMAP ERROR] Root url count (${sitemaps.rootUrlCount}) != unique locs (${sitemaps.totalUniqueLocs})`
+        );
+      }
     }
     writeFileSync(join(DIST_DIR, filename), xml, 'utf8');
     validPublicFiles.add(filename);
@@ -618,6 +628,10 @@ if (buildEnv.isProductionIndexingEnabled && buildEnv.siteOrigin) {
     extraSeoFileCount++;
   }
   publishedSitemaps = {
+    rootStructure: 'urlset',
+    rootUrlCount: sitemaps.rootUrlCount,
+    rootSitemapBytes: sitemaps.rootSitemapBytes,
+    rootSitemapMB: Number((sitemaps.rootSitemapBytes / (1024 * 1024)).toFixed(2)),
     totalUniqueLocs: sitemaps.totalUniqueLocs,
     breakdown: sitemaps.breakdown,
     sitemapLastmods: sitemaps.sitemapLastmods,

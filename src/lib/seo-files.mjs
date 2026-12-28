@@ -7,10 +7,15 @@ import {
 
 /**
  * XML Sitemap & robots.txt Generator (Production vs Staging separated)
- * - Outputs <loc>, <lastmod>, <changefreq>, <priority> on every <url> in sub-sitemaps.
- * - Outputs <loc> and <lastmod> (NO priority/changefreq) on every <sitemap> in sitemapindex.
+ * - Root /sitemap.xml emits a single flat <urlset> containing all indexable HTML URLs directly.
+ * - Preserves all 8 existing sub-sitemaps (sitemap-pages.xml, 6 service sitemaps, sitemap-portfolio.xml)
+ *   for backward compatibility with already-submitted Search Advisor paths.
+ * - Outputs <loc>, <lastmod>, <changefreq>, <priority> on every <url> using one shared serializer.
  * - Maps /portfolio/index.html -> {siteOrigin}/portfolio/ cleanly.
  */
+
+const MAX_FLAT_SITEMAP_URLS = 50000;
+const MAX_FLAT_SITEMAP_BYTES = 10 * 1024 * 1024; // 10MB uncompressed Naver limit
 
 const SITEMAP_FILENAME_BY_SERVICE = {
   S01: 'sitemap-window-caulking.xml',
@@ -76,8 +81,31 @@ export function resolveSitemapMeta({ pageType, regionType = null }) {
   return { changefreq: 'monthly', priority: '0.7' };
 }
 
+function renderUrlsetXml(items) {
+  const urlNodes = items
+    .map(
+      (i) =>
+        `  <url>\n` +
+        `    <loc>${xmlEscape(i.loc)}</loc>\n` +
+        `    <lastmod>${xmlEscape(i.lastmod)}</lastmod>\n` +
+        `    <changefreq>${xmlEscape(i.changefreq)}</changefreq>\n` +
+        `    <priority>${xmlEscape(i.priority)}</priority>\n` +
+        `  </url>`
+    )
+    .join('\n');
+
+  return (
+    `<?xml version="1.0" encoding="UTF-8"?>\n` +
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    `${urlNodes}\n` +
+    `</urlset>\n`
+  );
+}
+
 /**
  * Generates sitemap XML files in memory as Map<filename, xmlString>.
+ * - Root sitemap.xml is a flat <urlset> containing all unique indexable HTML URLs.
+ * - Existing 8 sub-sitemaps are preserved with identical URL metadata.
  * Returns empty Map if siteOrigin is not provided.
  */
 export function generateSitemaps({
@@ -87,11 +115,22 @@ export function generateSitemaps({
   referenceDate = null,
 }) {
   const files = new Map();
-  if (!siteOrigin) return { files, totalUniqueLocs: 0, breakdown: {}, sitemapLastmods: {} };
+  if (!siteOrigin) {
+    return {
+      files,
+      totalUniqueLocs: 0,
+      rootUrlCount: 0,
+      rootSitemapBytes: 0,
+      breakdown: {},
+      sitemapLastmods: {},
+    };
+  }
 
   const seenLocs = new Set();
-  const buckets = new Map(); // filename -> Array<{ loc, lastmod, changefreq, priority }>
+  const buckets = new Map(); // filename -> Array<{ loc, lastmod, changefreq, priority, _orderRank }>
   buckets.set('sitemap-pages.xml', []);
+
+  const PAGE_TYPE_ORDER = { HOME: 0, SERVICE_REP: 1, PRIVACY: 2 };
 
   for (const entry of indexableEntries) {
     const loc = buildAbsoluteUrl(siteOrigin, entry.pagePath);
@@ -102,7 +141,13 @@ export function generateSitemaps({
 
     const { changefreq, priority } = resolveSitemapMeta(entry);
     const lastmod = assertValidIsoDate(entry.lastmod || INITIAL_BASELINE_DATE, `sitemap:${entry.pagePath}`);
-    const item = { loc, lastmod, changefreq, priority };
+    const item = {
+      loc,
+      lastmod,
+      changefreq,
+      priority,
+      _orderRank: PAGE_TYPE_ORDER[entry.pageType] ?? 10,
+    };
 
     let bucketName;
     if (entry.pageType === 'HOME' || entry.pageType === 'SERVICE_REP' || entry.pageType === 'PRIVACY') {
@@ -120,9 +165,16 @@ export function generateSitemaps({
     buckets.get(bucketName).push(item);
   }
 
+  // Deterministic ordering inside sitemap-pages.xml: HOME -> SERVICE_REP (6) -> PRIVACY (1)
+  const pagesBucket = buckets.get('sitemap-pages.xml');
+  if (pagesBucket && pagesBucket.length > 1) {
+    pagesBucket.sort((a, b) => a._orderRank - b._orderRank);
+  }
+
   const subSitemapEntries = [];
   const breakdown = {};
   const sitemapLastmods = {};
+  const flatItems = [];
 
   // Deterministic ordering: sitemap-pages.xml, S01..S06, sitemap-portfolio.xml
   const orderedNames = [
@@ -153,46 +205,33 @@ export function generateSitemaps({
     breakdown[filename] = items.length;
     sitemapLastmods[filename] = bucketLastmod;
 
-    const urlNodes = items
-      .map(
-        (i) =>
-          `  <url>\n` +
-          `    <loc>${xmlEscape(i.loc)}</loc>\n` +
-          `    <lastmod>${xmlEscape(i.lastmod)}</lastmod>\n` +
-          `    <changefreq>${xmlEscape(i.changefreq)}</changefreq>\n` +
-          `    <priority>${xmlEscape(i.priority)}</priority>\n` +
-          `  </url>`
-      )
-      .join('\n');
-
-    const xml =
-      `<?xml version="1.0" encoding="UTF-8"?>\n` +
-      `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-      `${urlNodes}\n` +
-      `</urlset>\n`;
-    files.set(filename, xml);
+    files.set(filename, renderUrlsetXml(items));
+    for (const item of items) {
+      flatItems.push(item);
+    }
   }
 
-  const indexNodes = subSitemapEntries
-    .map(
-      (s) =>
-        `  <sitemap>\n` +
-        `    <loc>${xmlEscape(`${siteOrigin}/${s.filename}`)}</loc>\n` +
-        `    <lastmod>${xmlEscape(s.lastmod)}</lastmod>\n` +
-        `  </sitemap>`
-    )
-    .join('\n');
+  if (flatItems.length >= MAX_FLAT_SITEMAP_URLS) {
+    throw new Error(
+      `[SITEMAP LIMIT ERROR] Flat sitemap URL count (${flatItems.length}) reached/exceeded ${MAX_FLAT_SITEMAP_URLS}`
+    );
+  }
 
-  const rootXml =
-    `<?xml version="1.0" encoding="UTF-8"?>\n` +
-    `<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-    `${indexNodes}\n` +
-    `</sitemapindex>\n`;
+  const rootXml = renderUrlsetXml(flatItems);
+  const rootSitemapBytes = Buffer.byteLength(rootXml, 'utf8');
+  if (rootSitemapBytes >= MAX_FLAT_SITEMAP_BYTES) {
+    throw new Error(
+      `[SITEMAP LIMIT ERROR] Flat sitemap uncompressed size (${rootSitemapBytes} bytes) reached/exceeded ${MAX_FLAT_SITEMAP_BYTES} bytes`
+    );
+  }
+
   files.set('sitemap.xml', rootXml);
 
   return {
     files,
     totalUniqueLocs: seenLocs.size,
+    rootUrlCount: flatItems.length,
+    rootSitemapBytes,
     breakdown,
     sitemapLastmods,
   };
