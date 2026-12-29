@@ -40,3 +40,13 @@
 npm run cf:dev
 npm run cf:dry-run
 ```
+
+## Cloudflare Workers Test Deployment
+
+- Deployment branch: feature/cloudflare-workers
+- Deployment method: Cloudflare Workers Builds
+- Build command: npm run build
+- Deploy command: npx wrangler deploy
+- Node.js version: 24.14.0
+- Production domain migration: Pending
+- Existing Vercel production: Preserved
