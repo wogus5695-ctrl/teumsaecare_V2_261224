@@ -24,6 +24,7 @@ Thumbs.db
 .env.*
 !.env.example
 
-# Dependencies & Vercel local cache
+# Dependencies & local caches
 node_modules/
 .vercel/
+.wrangler/
